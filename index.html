@@ -13,10 +13,8 @@
   :root {
     color-scheme: dark;
     --paper:#080808; --card:#101010; --ink:#f5f0e8; --body:#d9d3c9; --muted:#8a8a8a;
-    --line:#232323; --gold:#c9a84c; --on-gold:#080808;
+    --line:#232323; --gold:#c9a84c; --gold-soft:rgba(201,168,76,.12); --on-gold:#080808;
     --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
-    /* Timeline: one gold hue, light to dark, checked against --card for contrast and step gaps */
-    --b0:#f6e2a4; --b1:#dcbd66; --b2:#b39444; --b3:#8a7030; --b4:#6a5624;
   }
   * { box-sizing: border-box; }
   body {
@@ -40,26 +38,41 @@
     background: var(--paper); color: var(--ink); font: 600 1.125rem/1.2 Inter, system-ui, sans-serif; }
   .hint { grid-column: 1 / -1; margin: 0; font-size: .875rem; color: var(--muted); }
 
-  .timeline { display: flex; gap: 2px; height: 28px; margin-top: 32px; }
-  .band { flex: 1 1 0; min-width: 0; overflow: hidden; display: flex; align-items: center; padding: 0 6px;
-    border-radius: 4px; font: 500 .75rem/1 var(--mono); white-space: nowrap; color: var(--on-gold); }
-  .band.nolabel { color: transparent; }
-  .b0 { background: var(--b0); } .b1 { background: var(--b1); } .b2 { background: var(--b2); }
-  .b3 { background: var(--b3); color: var(--ink); } .b4 { background: var(--b4); color: var(--ink); }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 10px 0 0; padding: 0;
-    font-size: .8125rem; color: var(--muted); }
-  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
-  .legend span { color: var(--body); }
-
-  .schedule { list-style: none; margin: 24px 0 0; padding: 0; }
-  .schedule li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; padding: 18px 0;
-    border-top: 1px solid var(--line); }
   .time { font: 500 1rem/1.5 var(--mono); color: var(--gold); white-space: nowrap; }
-  .schedule h2 { margin: 0 0 2px; font-size: 1.0625rem; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .schedule p { margin: 0; }
   .why { font-size: .875rem; color: var(--muted); }
-  .note { margin: 0; padding: 18px 0; border-top: 1px solid var(--line); }
+
+  /* Timeline: time runs down. page.js sets the space above each step from the gap before it (see gaps in plan.js).
+     Columns: time | dot on the line | step name. */
+  .day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 32px; }
+  @media (max-width: 639px) { .day { grid-template-columns: 1fr; } }
+  .steps { position: relative; margin: 0; padding: 0; list-style: none; }
+  .steps::before { content: ""; position: absolute; top: 18px; bottom: 18px; left: calc(6.5rem + 11px); width: 2px; background: var(--line); }
+  .steps li { display: grid; grid-template-columns: 6.5rem 24px 1fr; align-items: center; }
+  .steps li::before { content: ""; grid-column: 2; grid-row: 1; justify-self: center; z-index: 1; box-sizing: border-box;
+    width: 12px; height: 12px; border: 2px solid var(--gold); border-radius: 50%; background: var(--paper); }
+  .steps li:has(.on)::before { background: var(--gold); }
+  .steps .time { grid-column: 1; grid-row: 1; text-align: right; font-size: .875rem; }
+  .steps .pre { color: var(--muted); }
+  .step { grid-column: 3; grid-row: 1; margin-left: 6px; padding: 6px 10px; background: none; color: var(--ink);
+    text-align: left; font: 600 .9375rem/1.3 Inter, system-ui, sans-serif; }
+  .step:hover, .step.on { filter: none; background: var(--gold-soft); }
+  /* A long gap: a dashed stretch of line with its length beside it */
+  .steps li.gap { height: 56px; }
+  .steps li.gap::before { width: 2px; height: 100%; border: 0; border-radius: 0;
+    background: repeating-linear-gradient(var(--muted) 0 4px, var(--paper) 4px 8px); }
+  .steps li.gap span { grid-column: 3; grid-row: 1; margin-left: 16px; font: 500 .75rem/1 var(--mono); color: var(--muted); }
+  /* Now: a cream tick across the line at the current time */
+  .steps .now { position: absolute; left: calc(6.5rem + 2px); top: calc(var(--now-y) - 1px); z-index: 2; display: block;
+    width: 20px; height: 2px; background: var(--ink); }
+  .steps .now::before { content: none; }
+  .steps .now span { position: absolute; right: 26px; top: -6px; font: 500 .625rem/1 var(--mono); color: var(--ink);
+    text-transform: uppercase; letter-spacing: .08em; }
+  .detail { position: sticky; top: 16px; min-height: 7.5rem; padding: 18px 20px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; }
+  .detail h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0 0 6px; font-size: 1.0625rem; }
+  .detail p { margin: 0; }
+  .note { margin: 24px 0 0; }
 
   .actions { margin-top: 24px; }
   button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--gold); color: var(--on-gold);
@@ -100,9 +113,10 @@
 
   <section>
     <p class="sr-only" id="summary" aria-live="polite"></p>
-    <div class="timeline" id="timeline" role="img"></div>
-    <ul class="legend" id="legend" aria-hidden="true"></ul>
-    <ol class="schedule" id="schedule"></ol>
+    <div class="day">
+      <ol class="steps" id="schedule" aria-label="Your day, in order from waking"></ol>
+      <div class="detail" id="detail"></div>
+    </div>
     <p class="note"><strong>Alcohol:</strong> if you drink, finish well before bed and keep it light. Alcohol helps you fall asleep but breaks up the second half of the night. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Why</a></p>
   </section>
 
@@ -129,7 +143,7 @@
         <input id="log-wake" type="time" required>
       </div>
       <button>Save night</button>
-      <p class="hint">Saved in this browser only. Clearing your browser data erases it.</p>
+      <p class="hint">The times start at your plan: change them to what actually happened. Saved in this browser only. Clearing your browser data erases it.</p>
     </form>
     <p class="hint" id="log-status" role="status"></p>
     <ul class="stats" id="log-stats"></ul>
