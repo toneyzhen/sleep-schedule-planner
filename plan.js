@@ -10,6 +10,14 @@ const MEAL_HOURS = 3;          // last meal 2-3 h before bed (Katz 2022, Chung 2
 const MIN_SLEEP_HOURS = 7;     // adults need 7+ h of actual sleep (Watson 2015)
 const BED_OPTIONS = [7, 7.5, 8, 8.5, 9]; // hours in bed
 const READY_MIN = 30;          // not research: "get the bedroom ready" comes this long before bed
+const CORE_KEYS = ['daylight', 'dim', 'bed'];
+const HABITS = [
+  { key: 'coffee', title: 'Coffee', text: 'A cutoff for your usual cup', selected: true },
+  { key: 'preworkout', title: 'High-dose caffeine', text: 'Pre-workout or a strong energy drink' },
+  { key: 'meal', title: 'An earlier last meal', text: 'A little space before bed' },
+  { key: 'midday', title: 'Another outdoor break', text: 'A flexible daylight nudge' },
+  { key: 'bedroom', title: 'Bedroom preparation', text: 'A reminder to get comfortable' },
+];
 // With at most 9 h in bed, every cutoff lands after waking (13.2 + 9 < 24), so no "before you wake" case.
 
 const wrap = m => ((m % DAY) + DAY) % DAY;
@@ -35,30 +43,45 @@ function plan(wake, hoursInBed) {
 // `key` is part of each reminder's calendar UID: never rename one.
 function schedule(p) {
   return [
-    { key: 'daylight', time: p.wake, prefix: '', anchor: 'regularity', title: 'Wake up and get daylight',
-      text: 'Same time every day, weekends included. Get outside in daylight soon after.' },
-    { key: 'preworkout', time: p.preworkout, prefix: 'by ', anchor: 'caffeine', title: 'Last high-dose caffeine',
-      text: 'A pre-workout drink (about 217 mg of caffeine) or anything as strong needs about 13 hours to clear before bed.' },
-    { key: 'midday', time: p.midday, prefix: '', anchor: 'daylight', title: 'Get outside again',
-      text: 'Keep your days bright, with daylight as the first choice. A few minutes outdoors around the middle of your day helps.' },
-    { key: 'coffee', time: p.coffee, prefix: 'by ', anchor: 'caffeine', title: 'Last coffee',
+    { key: 'daylight', time: p.wake, prefix: '', anchor: 'regularity', title: 'Wake up & find daylight', phase: 'start', kind: 'Anchor',
+      basis: 'Your chosen wake time is the anchor for this daily plan.',
+      text: 'Keep a steady wake time, weekends included. Get outside in daylight soon after waking, when daylight is available.' },
+    { key: 'preworkout', time: p.preworkout, prefix: 'by ', anchor: 'caffeine', title: 'Last high-dose caffeine', phase: 'start', kind: 'Estimate',
+      basis: 'An average cutoff of 13.2 hours before bed, rounded earlier to 5 minutes. Individual responses vary.',
+      text: 'For a pre-workout drink (about 217 mg of caffeine) or anything as strong. This suggested cutoff is an estimate, not an exact deadline for everyone.' },
+    { key: 'midday', time: p.midday, prefix: 'around ', anchor: 'daylight', title: 'Step outside again', phase: 'day', kind: 'Flexible',
+      basis: 'Placed halfway between waking and dimming the lights for convenience. This exact time is not a research finding.',
+      text: 'Keep your days bright, with daylight as the first choice. Move this outdoor break to a time that works for you.' },
+    { key: 'coffee', time: p.coffee, prefix: 'by ', anchor: 'caffeine', title: 'Your last coffee', phase: 'day', kind: 'Estimate',
+      basis: 'An average cutoff of 8.8 hours before bed, rounded earlier to 5 minutes. It is a starting point, not a personalized caffeine measurement.',
       text: 'Finish a typical cup (about 107 mg of caffeine) about 9 hours before bed. This is an average: if caffeine keeps you up, stop earlier.' },
-    { key: 'meal', time: p.meal, prefix: 'by ', anchor: 'meals', title: 'Last meal',
+    { key: 'meal', time: p.meal, prefix: 'by ', anchor: 'meals', title: 'Finish your last meal', phase: 'evening', kind: 'Guidance',
+      basis: 'This plan uses the earlier end of the 2 to 3 hour window: 3 hours before bed.',
       text: 'Finish eating 2 to 3 hours before bed. Eating later is linked to waking up more in the night, and to acid reflux.' },
-    { key: 'dim', time: p.dim, prefix: 'from ', anchor: 'light', title: 'Dim the lights',
+    { key: 'dim', time: p.dim, prefix: 'from ', anchor: 'light', title: 'Dim the lights', phase: 'evening', kind: 'Guidance',
+      basis: 'The light guidance starts 3 hours before your planned bedtime.',
       text: 'Switch to dim, warm lamps and turn screen brightness down for the last 3 hours.' },
-    { key: 'bedroom', time: p.ready, prefix: '', anchor: 'room', title: 'Get the bedroom ready',
+    { key: 'bedroom', time: p.ready, prefix: 'around ', anchor: 'room', title: 'Make your room restful', phase: 'evening', kind: 'Flexible',
+      basis: 'Placed 30 minutes before bed as a practical reminder. This exact timing is a product choice.',
       text: 'Keep it from getting hot, with bedding that keeps you comfortably warm. Make it dark and quiet too.' },
-    { key: 'bed', time: p.bed, prefix: '', anchor: 'duration', title: 'Bedtime',
-      text: `${p.hours} hours before your wake time.` },
+    { key: 'bed', time: p.bed, prefix: '', anchor: 'duration', title: 'Bedtime', phase: 'evening', kind: 'Anchor',
+      basis: 'Calculated from your chosen wake time and time in bed. Time in bed is not the same as time asleep.',
+      text: `${p.hours} hours set aside before your wake time. Allow time to fall asleep; this is a planned window, not a measure of actual sleep.` },
   ].sort((a, b) => wrap(a.time - p.wake) - wrap(b.time - p.wake));
 }
 
 // Sleep log: one night per morning date ('YYYY-MM-DD'), bed and wake in minutes after midnight.
 const isMinute = m => Number.isInteger(m) && m >= 0 && m < DAY;
 // Stored data can be stale or edited by hand: keep only well-formed nights.
-const cleanLog = raw => Array.isArray(raw)
-  ? raw.filter(n => n && /^\d{4}-\d{2}-\d{2}$/.test(n.date) && isMinute(n.bed) && isMinute(n.wake)) : [];
+const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && !Number.isNaN(new Date(value + 'T12:00:00Z').getTime())
+  && new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
+function cleanLog(raw) {
+  if (!Array.isArray(raw)) return [];
+  const valid = raw.filter(n => n && isDate(n.date) && isMinute(n.bed) && isMinute(n.wake));
+  const byDate = new Map(valid.map(n => [n.date, { date: n.date, bed: n.bed, wake: n.wake }]));
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 // A second entry for the same morning replaces the first. Oldest first.
 const addNight = (log, night) =>
   [...log.filter(n => n.date !== night.date), night].sort((a, b) => a.date.localeCompare(b.date));
@@ -80,24 +103,39 @@ function logStats(log, targetWake) {
   };
 }
 
-// Vertical timeline spacing: extra px above each step, growing with the time since the step before.
-// A gap longer than LONG_GAP_MIN is drawn as a fixed dashed stretch with its length written on it instead.
-const PX_PER_MIN = 0.2, LONG_GAP_MIN = 240;
-const gaps = steps => steps.map((s, i) => {
-  const min = i ? wrap(s.time - steps[i - 1].time) : 0;
-  return { min, long: min > LONG_GAP_MIN, space: min > LONG_GAP_MIN ? 0 : Math.round(min * PX_PER_MIN) };
-});
+// Agenda rows are grouped by time, not spaced as a pretend time scale.
+function groupSchedule(p, habitKeys = HABITS.filter(h => h.selected).map(h => h.key)) {
+  const enabled = new Set([...CORE_KEYS, ...habitKeys]);
+  return schedule(p).filter(s => enabled.has(s.key)).reduce((groups, step) => {
+    const previous = groups[groups.length - 1];
+    if (previous && previous.time === step.time) {
+      previous.steps.push(step);
+      previous.title = 'Finish dinner & dim the lights';
+    } else groups.push({ id: step.key, time: step.time, phase: step.phase, title: step.title, steps: [step] });
+    return groups;
+  }, []);
+}
 
-// Where `now` falls on the timeline, counted in steps: 0 is the first step, 1.5 is halfway from the 2nd to the 3rd.
-// From the last step until waking (asleep), it stays on the last step.
-function nowStep(steps, wake, now) {
-  const rel = t => wrap(t - wake);
-  const r = rel(now);
-  let k = 0;
-  while (k + 1 < steps.length && rel(steps[k + 1].time) <= r) k++; // also steps past ties (same time)
-  if (k === steps.length - 1) return k;
-  const from = rel(steps[k].time);
-  return k + (r - from) / (rel(steps[k + 1].time) - from); // never divides by 0: step k+1 is after now, step k is not
+// Local clock minutes, including schedules that cross midnight. "Resting" describes
+// the planned window, never a claim that the person is actually asleep.
+function dayState(p, habitKeys, now) {
+  const groups = groupSchedule(p, habitKeys);
+  const elapsed = wrap(now - p.wake);
+  const resting = elapsed >= wrap(p.bed - p.wake);
+  const next = resting ? groups[0] : groups.find(g => wrap(g.time - p.wake) >= elapsed);
+  return { groups, elapsed, resting, next, until: wrap(next.time - now) };
+}
+
+// Seven actual calendar mornings. Missing entries stay empty instead of joining
+// unrelated nights together. Local calendar arithmetic avoids DST date shifts.
+function weekNights(log, endDate) {
+  const byDate = new Map(cleanLog(log).map(n => [n.date, n]));
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(endDate + 'T12:00:00');
+    d.setDate(d.getDate() - 6 + i);
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return { date, night: byDate.get(date) || null };
+  });
 }
 
 const pad = n => String(n).padStart(2, '0');
@@ -105,8 +143,9 @@ const hhmm = m => pad(Math.floor(m / 60)) + pad(m % 60);
 
 // iCalendar text: one daily repeating event per step, starting on `startDate` (a Date).
 // Times are "floating" (no time zone), so they follow the device's local time.
-// Stable UIDs plus a SEQUENCE that grows with each download let a re-import replace the old reminders.
-function toICS(p, startDate, now = new Date()) {
+// Stable UIDs and increasing SEQUENCE support clients that update imports. Others
+// duplicate them, so the UI explains removing old series before importing again.
+function toICS(p, startDate, now = new Date(), selectedKeys = schedule(p).map(s => s.key)) {
   const day = startDate.getFullYear() + pad(startDate.getMonth() + 1) + pad(startDate.getDate());
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const seq = Math.floor((now - Date.UTC(2026, 0, 1)) / 60000); // minutes since 2026: grows, fits the 32-bit limit
@@ -114,7 +153,7 @@ function toICS(p, startDate, now = new Date()) {
   // shortcut: folds by characters, correct only for ASCII text; count bytes if non-ASCII text is added.
   const fold = line => line.match(/.{1,74}/g).join('\r\n ');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Health Optimizer//Sleep Schedule Planner//EN', 'CALSCALE:GREGORIAN'];
-  for (const s of schedule(p)) {
+  for (const s of schedule(p).filter(s => selectedKeys.includes(s.key))) {
     lines.push('BEGIN:VEVENT', `UID:sleep-schedule-${s.key}@health-optimizer`, `DTSTAMP:${stamp}`, `SEQUENCE:${seq}`,
       `DTSTART:${day}T${hhmm(s.time)}00`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
       'TRANSP:TRANSPARENT', // show as free, so reminders never block meetings
@@ -126,4 +165,4 @@ function toICS(p, startDate, now = new Date()) {
   return lines.map(fold).join('\r\n') + '\r\n'; // the iCalendar format requires CRLF line endings
 }
 
-if (typeof module !== 'undefined') module.exports = { plan, schedule, gaps, nowStep, cleanLog, addNight, logStats, toICS, BED_OPTIONS };
+if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, weekNights, cleanLog, addNight, logStats, toICS, BED_OPTIONS, HABITS, CORE_KEYS };

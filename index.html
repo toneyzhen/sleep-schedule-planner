@@ -3,156 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sleep Schedule Planner</title>
-<meta name="description" content="Enter your wake time and get a daily sleep schedule: bedtime, caffeine cutoff, when to dim the lights, and calendar reminders.">
+<meta name="theme-color" content="#131b23">
+<meta name="description" content="Make room for rest. Shape a simple daily sleep rhythm, choose useful reminders, and notice your wake-time patterns.">
+<title>Sleep Planner · Your daily rhythm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
-<style>
-  /* Same palette and fonts as Health Optimizer */
-  :root {
-    color-scheme: dark;
-    --paper:#080808; --card:#101010; --ink:#f5f0e8; --body:#d9d3c9; --muted:#8a8a8a;
-    --line:#232323; --gold:#c9a84c; --gold-soft:rgba(201,168,76,.12); --on-gold:#080808;
-    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--paper); color: var(--body);
-    font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 720px; margin: 0 auto; padding: 48px 16px 64px; }
-  h1, h2 { color: var(--ink); line-height: 1.2; }
-  h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0 0 12px; }
-  a { color: var(--gold); }
-  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .back { display: inline-block; margin-bottom: 24px; font-size: .875rem; text-decoration: none; }
-  .lede { font-size: 1.125rem; margin: 0 0 32px; color: var(--muted); }
-
-  form { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; padding: 24px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-  @media (max-width: 480px) { form { grid-template-columns: 1fr; } }
-  label { display: block; margin-bottom: 6px; font: 500 .75rem/1.5 var(--mono); color: var(--gold);
-    text-transform: uppercase; letter-spacing: .08em; }
-  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--paper); color: var(--ink); font: 600 1.125rem/1.2 Inter, system-ui, sans-serif; }
-  .hint { grid-column: 1 / -1; margin: 0; font-size: .875rem; color: var(--muted); }
-
-  .time { font: 500 1rem/1.5 var(--mono); color: var(--gold); white-space: nowrap; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .why { font-size: .875rem; color: var(--muted); }
-
-  /* Timeline: time runs down. page.js sets the space above each step from the gap before it (see gaps in plan.js).
-     Columns: time | dot on the line | step name. */
-  .day { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 32px; }
-  @media (max-width: 639px) { .day { grid-template-columns: 1fr; } }
-  .steps { position: relative; margin: 0; padding: 0; list-style: none; }
-  .steps::before { content: ""; position: absolute; top: 18px; bottom: 18px; left: calc(6.5rem + 11px); width: 2px; background: var(--line); }
-  .steps li { display: grid; grid-template-columns: 6.5rem 24px 1fr; align-items: center; }
-  .steps li::before { content: ""; grid-column: 2; grid-row: 1; justify-self: center; z-index: 1; box-sizing: border-box;
-    width: 12px; height: 12px; border: 2px solid var(--gold); border-radius: 50%; background: var(--paper); }
-  .steps li:has(.on)::before { background: var(--gold); }
-  .steps .time { grid-column: 1; grid-row: 1; text-align: right; font-size: .875rem; }
-  .steps .pre { color: var(--muted); }
-  .step { grid-column: 3; grid-row: 1; margin-left: 6px; padding: 6px 10px; background: none; color: var(--ink);
-    text-align: left; font: 600 .9375rem/1.3 Inter, system-ui, sans-serif; }
-  .step:hover, .step.on { filter: none; background: var(--gold-soft); }
-  /* A long gap: a dashed stretch of line with its length beside it */
-  .steps li.gap { height: 56px; }
-  .steps li.gap::before { width: 2px; height: 100%; border: 0; border-radius: 0;
-    background: repeating-linear-gradient(var(--muted) 0 4px, var(--paper) 4px 8px); }
-  .steps li.gap span { grid-column: 3; grid-row: 1; margin-left: 16px; font: 500 .75rem/1 var(--mono); color: var(--muted); }
-  /* Now: a cream tick across the line at the current time */
-  .steps .now { position: absolute; left: calc(6.5rem + 2px); top: calc(var(--now-y) - 1px); z-index: 2; display: block;
-    width: 20px; height: 2px; background: var(--ink); }
-  .steps .now::before { content: none; }
-  .steps .now span { position: absolute; right: 26px; top: -6px; font: 500 .625rem/1 var(--mono); color: var(--ink);
-    text-transform: uppercase; letter-spacing: .08em; }
-  .detail { position: sticky; top: 16px; min-height: 7.5rem; padding: 18px 20px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 14px; }
-  .detail h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0 0 6px; font-size: 1.0625rem; }
-  .detail p { margin: 0; }
-  .note { margin: 24px 0 0; }
-
-  .actions { margin-top: 24px; }
-  button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--gold); color: var(--on-gold);
-    font: 600 1rem/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
-  button:hover { filter: brightness(1.1); }
-  .actions p { margin: 8px 0 0; font-size: .875rem; color: var(--muted); }
-  .log { margin-top: 48px; }
-  .log h2 { font-size: 1.5rem; margin: 0 0 8px; }
-  .log > p { margin: 0 0 16px; color: var(--muted); }
-  .log form button { align-self: end; }
-  .stats { list-style: none; margin: 24px 0 0; padding: 0; color: var(--ink); }
-  .loglist { list-style: none; margin: 16px 0 0; padding: 0; }
-  .loglist li { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 12px; align-items: center;
-    padding: 10px 0; border-top: 1px solid var(--line); }
-  .link-btn { padding: 4px 8px; background: none; color: var(--muted); text-decoration: underline; font-size: .875rem; }
-  #log-status:empty { display: none; }
-  footer { margin-top: 48px; font-size: .875rem; color: var(--muted); }
-  footer a { color: var(--muted); }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <a class="back" href="https://toneyzhen.github.io/health-optimizer/">← Health Optimizer</a>
-  <h1>Sleep Schedule Planner</h1>
-  <p class="lede">Enter the time you wake up. You'll get a daily schedule built from the research on the Sleep page: when to stop caffeine, when to dim the lights, and when to go to bed.</p>
-
-  <form id="form" onsubmit="return false">
-    <div>
-      <label for="wake">Wake time</label>
-      <input id="wake" type="time" value="07:00" required>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner">
+  <a class="brand" href="#plan" aria-label="Sleep planner, daily plan"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M22.5 17.3A10.5 10.5 0 0 1 10.7 5.5 10.5 10.5 0 1 0 22.5 17.3Z" stroke="currentColor" stroke-width="1.5"/><path d="M20 3v6m-3-3h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg><span>Sleep <strong>planner</strong></span></a>
+  <nav class="view-nav" aria-label="Planner views"><a id="plan-link" href="#plan" aria-current="page">Daily plan</a><a id="journal-link" href="#journal">Sleep journal</a></nav>
+  <a class="hub-link" href="https://toneyzhen.github.io/health-optimizer/sleep.html">The science <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main" tabindex="-1">
+  <div class="page-heading"><div><p class="eyebrow" id="page-eyebrow">A rhythm to return to</p><h1 id="page-title">Make room for <em>rest.</em></h1></div><p class="today-label" id="today-label"></p></div>
+  <noscript><p class="notice">Turn on JavaScript to calculate your plan and use the journal. You can still read the <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">sleep guidance and sources</a>.</p></noscript>
+  <div id="plan-view">
+    <section class="sleep-card" aria-labelledby="window-title">
+      <div class="window-content">
+        <div class="window-heading"><h2 class="eyebrow" id="window-title">Your sleep window</h2><span class="small-pill" id="window-duration">8 h in bed</span></div>
+        <div class="sleep-times" aria-live="polite" aria-atomic="true">
+          <div><span class="time-label">Bedtime</span><div class="hero-time" id="bed-time">11:00 <small>PM</small></div><span class="time-date" id="bed-date"></span></div><span class="window-arrow" aria-hidden="true">⟶</span>
+          <div><span class="time-label">Wake up</span><div class="hero-time" id="wake-time">7:00 <small>AM</small></div><span class="time-date" id="wake-date"></span></div>
+        </div>
+        <form id="form" class="plan-controls">
+          <div><label for="wake">Wake up at</label><input id="wake" type="time" value="07:00" required></div>
+          <div><label for="inbed">Time in bed</label><select id="inbed"></select></div>
+        </form>
+        <p class="input-hint" id="plan-hint">Allow time to fall asleep. Adults generally need 7+ hours of actual sleep.</p>
+        <p class="form-error" id="plan-error" role="status" hidden>Enter a wake time to update your plan.</p>
+      </div>
+      <div class="dial-panel"><svg id="rhythm-dial" viewBox="0 0 280 280" role="img" aria-labelledby="dial-title dial-description"></svg><div class="dial-legend"><span><i class="day-dot"></i>Day</span><span><i class="dusk-dot"></i>Wind down</span><span><i class="night-dot"></i>Rest</span></div><p>One full day. The small marker is now.</p></div>
+      <div class="mobile-rhythm" aria-hidden="true"><div id="rhythm-strip"></div><div class="strip-labels"><span>Wake</span><span>Wind down</span><span>Rest</span></div></div>
+    </section>
+    <section class="next-card" aria-labelledby="next-title">
+      <div class="next-symbol" id="next-symbol" aria-hidden="true">↗</div><div class="next-content"><p class="eyebrow" id="next-label">Up next</p><h2 id="next-title"></h2><p id="next-description"></p></div>
+      <a class="next-link" id="next-link" href="#agenda">See in your day <span aria-hidden="true">↓</span></a>
+    </section>
+    <div class="plan-layout">
+      <section class="agenda-section" id="agenda" aria-labelledby="agenda-title">
+        <div class="section-heading"><div><p class="eyebrow">Small moments, through the day</p><h2 id="agenda-title">Your daily rhythm</h2></div><span class="section-caption" id="step-count"></span></div>
+        <p class="section-intro">A few anchors, with room for real life. Tap a moment for the details.</p><div id="schedule"></div>
+      </section>
+      <aside class="plan-sidebar" aria-label="Personalize your plan">
+        <section class="preferences-card" aria-labelledby="habits-title"><p class="eyebrow">Keep what helps</p><h2 id="habits-title">Make it yours.</h2><p class="card-intro">Wake, wind down, rest. Add the other habits that fit your day.</p><fieldset class="habit-options"><legend class="sr-only">Optional habits in your daily plan</legend><div id="habit-options"></div></fieldset><p class="quiet-note">Your choices stay in this browser.</p></section>
+        <section class="reminders-card" aria-labelledby="reminders-title"><span class="card-icon" aria-hidden="true">↗</span><h2 id="reminders-title">A nudge, when it helps.</h2><p>Choose a few moments to take with you. You decide what deserves a reminder.</p><button class="button button-light" type="button" id="open-reminders">Choose reminders <span aria-hidden="true">↗</span></button><p class="quiet-note">Downloads a calendar file. No account needed.</p></section>
+        <details class="science-note"><summary>About these timings <span aria-hidden="true">+</span></summary><div class="disclosure-body"><p>This is a starting point built around two choices: wake time and time in bed. It does not measure your sleep needs.</p><p>Caffeine cutoffs are averages. The outdoor break and bedroom reminder have flexible, suggested times. Open any moment to see its assumptions and source.</p><p>If you drink alcohol, finish well before bed and keep it light. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Read the alcohol guidance ↗</a></p></div></details>
+      </aside>
     </div>
-    <div>
-      <label for="inbed">Time in bed</label>
-      <select id="inbed"></select>
-    </div>
-    <p class="hint">Adults need at least 7 hours of actual sleep. Allow a little more time in bed, since falling asleep takes a while.</p>
-  </form>
-
-  <section>
-    <p class="sr-only" id="summary" aria-live="polite"></p>
-    <div class="day">
-      <ol class="steps" id="schedule" aria-label="Your day, in order from waking"></ol>
-      <div class="detail" id="detail"></div>
-    </div>
-    <p class="note"><strong>Alcohol:</strong> if you drink, finish well before bed and keep it light. Alcohol helps you fall asleep but breaks up the second half of the night. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Why</a></p>
-  </section>
-
-  <div class="actions">
-    <button type="button" id="ics">Add reminders to my calendar</button>
-    <p>Downloads a calendar file with a daily reminder for each step above, starting tomorrow. Open the file to add the reminders to Google, Apple or Outlook Calendar. They show as free time, so they never block meetings.</p>
-    <p>To stop the reminders, delete each repeating event in your calendar and choose "all events". Changed your schedule? Delete the old reminders first, then add the new file, so you don't get both.</p>
+    <a class="journal-invite" href="#journal"><span><span class="eyebrow">A moment to notice</span><strong>How did last night go?</strong><span>Keep a simple record and see your rhythm take shape.</span></span><span class="invite-arrow" aria-hidden="true">↗</span></a>
   </div>
-
-  <section class="log" aria-labelledby="log-title">
-    <h2 id="log-title">Sleep log</h2>
-    <p>Log each night to see how steady your wake time is. A steady wake time keeps your body clock steady. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#regularity">Why</a></p>
-    <form id="logform">
-      <div>
-        <label for="log-date">Morning of</label>
-        <input id="log-date" type="date" required>
-      </div>
-      <div>
-        <label for="log-bed">Went to bed</label>
-        <input id="log-bed" type="time" required>
-      </div>
-      <div>
-        <label for="log-wake">Woke up</label>
-        <input id="log-wake" type="time" required>
-      </div>
-      <button>Save night</button>
-      <p class="hint">The times start at your plan: change them to what actually happened. Saved in this browser only. Clearing your browser data erases it.</p>
-    </form>
-    <p class="hint" id="log-status" role="status"></p>
-    <ul class="stats" id="log-stats"></ul>
-    <ul class="loglist" id="log-list"></ul>
-  </section>
-
-  <footer>General information, not medical advice. Every number here comes from the <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Health Optimizer Sleep page</a>, which cites its sources. If poor sleep lasts for months, talk to a clinician.</footer>
+  <div id="journal-view" hidden>
+    <p class="journal-lede">A small check-in. Over time, a clearer picture.</p>
+    <div class="journal-layout">
+      <section class="journal-entry" aria-labelledby="entry-title">
+        <div class="section-heading"><h2 id="entry-title">Log a night</h2><span class="small-pill" id="entry-state">Your actual times</span></div>
+        <form id="logform">
+          <div class="date-field"><label for="log-date">Morning of</label><input id="log-date" type="date" required aria-describedby="entry-hint"></div>
+          <div><label for="log-bed">Went to bed</label><input id="log-bed" type="time" required></div><div><label for="log-wake">Woke up</label><input id="log-wake" type="time" required></div>
+          <p class="input-hint full-width" id="entry-hint">Enter what actually happened. The date is the morning you woke up.</p>
+          <div class="log-actions"><button class="button button-light" type="submit" id="save-night">Save night</button><button class="button button-quiet" type="button" id="use-plan">Use planned times</button></div>
+        </form>
+        <p class="log-status" id="log-status" role="status"></p>
+        <p class="storage-note"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor"/></svg>Only in this browser. Clearing browser data erases your journal.</p>
+      </section>
+      <section class="journal-overview" aria-labelledby="week-title">
+        <div class="section-heading"><div><p class="eyebrow">Past seven mornings</p><h2 id="week-title">Your wake-up rhythm</h2></div><span class="section-caption" id="week-range"></span></div>
+        <figure class="wake-chart"><div id="wake-chart"></div><figcaption id="chart-caption">Dots are logged wake times. Gaps are mornings you haven’t logged.</figcaption></figure>
+        <p class="week-insight" id="week-insight"></p><div class="week-metrics" id="week-metrics"></div><p class="quiet-note">Time in bed includes time awake. This journal does not measure sleep duration or quality.</p>
+      </section>
+    </div>
+    <section class="history-section" aria-labelledby="history-title"><div class="section-heading"><h2 id="history-title">Your nights</h2><span class="section-caption" id="history-count"></span></div><div id="log-list"></div></section>
+    <div class="undo-toast" id="delete-feedback" role="group" aria-label="Deleted night" hidden><span>Night deleted.</span><button class="text-button" id="undo-delete" type="button">Undo delete</button><button class="toast-close" type="button" id="dismiss-delete" aria-label="Dismiss deletion notice">×</button></div>
+  </div>
+  <footer><a href="https://toneyzhen.github.io/health-optimizer/">Part of Health Optimizer <span aria-hidden="true">↗</span></a><p>General information, not medical advice. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Read the guidance and sources.</a> If poor sleep lasts for months, talk to a clinician.</p></footer>
 </main>
-
+<dialog id="reminder-dialog" aria-labelledby="reminder-dialog-title" aria-describedby="reminder-description">
+  <div class="dialog-heading"><p class="eyebrow">Your plan, a little closer</p><button class="icon-button" type="button" id="close-reminders" aria-label="Close reminders">×</button></div>
+  <h2 id="reminder-dialog-title">Choose your nudges.</h2><p id="reminder-description">Select only the moments you want in your calendar.</p><p class="download-meta" id="reminder-start"></p>
+  <fieldset id="reminder-options"><legend class="sr-only">Daily calendar reminders</legend></fieldset><div class="download-summary" id="download-summary" aria-live="polite"></div><button class="button button-light download-button" id="ics" type="button">Download reminders</button><p class="log-status" id="calendar-status" role="status"></p>
+  <details class="import-help"><summary>How to add or change reminders</summary><div class="disclosure-body"><p>Open the downloaded .ics file with your calendar’s import option. These daily events show as free time and follow local clock time.</p><p>Before importing a changed plan, delete the old repeating series in your calendar. Import behavior varies, and changing choices here does not remove events already imported. To stop a reminder, delete its series and choose all events.</p></div></details>
+</dialog>
 <script src="plan.js"></script>
 <script src="page.js"></script>
 </body>
