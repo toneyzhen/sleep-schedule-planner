@@ -102,10 +102,11 @@
     const saved = JSON.parse(localStorage.getItem('sleep-plan') || 'null');
     if (saved) { $('wake').value = saved.wake; $('inbed').value = saved.inbed; }
   } catch (e) {}
+  if ($('inbed').selectedIndex < 0) $('inbed').value = 8; // saved value no longer an option
 
   function current() {
-    const [h, m] = $('wake').value.split(':').map(Number);
-    return Number.isFinite(h) ? plan(h * 60 + m, Number($('inbed').value)) : null;
+    const ms = $('wake').valueAsNumber; // NaN when the box is empty
+    return Number.isNaN(ms) ? null : plan(ms / 60000, Number($('inbed').value));
   }
 
   function render() {
