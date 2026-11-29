@@ -19,11 +19,15 @@ Every number comes from the [Health Optimizer Sleep page](https://toneyzhen.gith
 
 Cutoffs are rounded **earlier** to the nearest 5 minutes, never later.
 
+The numbers are copied into `plan.js`, not loaded from the hub. If the Sleep page changes a number, change it in `plan.js` too.
+
+Not from research: the bedtime calendar alert fires 30 minutes early so there is time to get ready (`BED_ALERT_MIN` in `plan.js`).
+
 ## Files
 
 - `plan.js`: the schedule math and calendar file. All numbers live at the top.
 - `index.html`: the page.
-- `test.js`: run `node test.js` after changing `plan.js`.
+- `test.js`: run `node test.js` after changing `plan.js`. GitHub runs it on every push too.
 
 ## Design
 

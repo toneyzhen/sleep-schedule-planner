@@ -42,7 +42,8 @@
   .schedule li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; padding: 18px 0;
     border-top: 1px solid var(--line); }
   .time { font: 500 1rem/1.5 var(--mono); color: var(--gold); white-space: nowrap; }
-  .schedule h3 { margin: 0 0 2px; font-size: 1.0625rem; }
+  .schedule h2 { margin: 0 0 2px; font-size: 1.0625rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .schedule p { margin: 0; }
   .schedule .why { font-size: .875rem; color: var(--muted); }
   .schedule .why a { color: var(--muted); }
@@ -75,14 +76,16 @@
     <p class="hint">Adults need at least 7 hours of actual sleep. Allow a little more time in bed, since falling asleep takes a while.</p>
   </form>
 
-  <section aria-live="polite">
+  <section>
+    <p class="sr-only" id="summary" aria-live="polite"></p>
     <ol class="schedule" id="schedule"></ol>
     <p class="note"><strong>Alcohol:</strong> if you drink, finish well before bed and keep it light. Alcohol helps you fall asleep but breaks up the second half of the night. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Why</a></p>
   </section>
 
   <div class="actions">
     <button type="button" id="ics">Add reminders to my calendar</button>
-    <p>Downloads a calendar file with daily reminders for morning daylight, last coffee, dimming the lights and bedtime, starting tomorrow. Open it to add them to Google, Apple or Outlook Calendar.</p>
+    <p>Downloads a calendar file with a daily reminder for each step above, starting tomorrow. The bedtime alert comes 30 minutes early so you have time to get ready. Open the file to add the reminders to Google, Apple or Outlook Calendar. They show as free time, so they never block meetings.</p>
+    <p>To stop the reminders, delete each repeating event in your calendar and choose "all events". Changed your schedule? Delete the old reminders first, then add the new file, so you don't get both.</p>
   </div>
 
   <footer>General information, not medical advice. Every number here comes from the <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Health Optimizer Sleep page</a>, which cites its sources. If poor sleep lasts for months, talk to a clinician.</footer>
@@ -113,16 +116,11 @@
     const p = current();
     if (!p) return;
     try { localStorage.setItem('sleep-plan', JSON.stringify({ wake: $('wake').value, inbed: $('inbed').value })); } catch (e) {}
-    const items = [
-      [p.wake, '', 'Wake up and get daylight', 'Same time every day, weekends included. Get outside in daylight soon after.', 'regularity'],
-      [p.preworkout, 'by ', 'Last pre-workout drink', 'High-dose caffeine drinks need about 13 hours to clear before bed.', 'caffeine'],
-      [p.coffee, 'by ', 'Last coffee', 'A typical cup should be finished about 9 hours before bed.', 'caffeine'],
-      [p.dim, 'from ', 'Dim the lights', 'Switch to dim, warm lamps and turn screen brightness down for the last 3 hours.', 'light'],
-      [p.bed, '', 'Bedtime', `${$('inbed').value} hours before your wake time.`, 'duration'],
-    ].sort((a, b) => wrap(a[0] - p.wake) - wrap(b[0] - p.wake)); // order of the day, starting at waking
-    $('schedule').innerHTML = items.map(([t, prefix, title, text, anchor]) => `
-      <li><span class="time">${prefix}${fmt(t)}</span>
-      <div><h3>${title}</h3><p>${text} <a class="why" href="${RESEARCH}${anchor}">Why</a></p></div></li>`).join('');
+    $('schedule').innerHTML = schedule(p).map(s => `
+      <li><span class="time">${s.prefix}${fmt(s.time)}</span>
+      <div><h2>${s.title}</h2><p>${s.text} <a class="why" href="${RESEARCH}${s.anchor}">Why</a></p></div></li>`).join('');
+    // Screen readers hear this one line on each change, not the whole list
+    $('summary').textContent = `Bedtime ${fmt(p.bed)}. Last coffee by ${fmt(p.coffee)}.`;
   }
 
   $('ics').addEventListener('click', () => {
