@@ -13,8 +13,10 @@
   :root {
     color-scheme: dark;
     --paper:#080808; --card:#101010; --ink:#f5f0e8; --body:#d9d3c9; --muted:#8a8a8a;
-    --line:#232323; --gold:#c9a84c; --gold-soft:rgba(201,168,76,.15); --on-gold:#080808;
+    --line:#232323; --gold:#c9a84c; --on-gold:#080808;
     --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    /* Timeline: one gold hue, light to dark, checked against --card for contrast and step gaps */
+    --b0:#f6e2a4; --b1:#dcbd66; --b2:#b39444; --b3:#8a7030; --b4:#6a5624;
   }
   * { box-sizing: border-box; }
   body {
@@ -22,7 +24,7 @@
     font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   main { max-width: 720px; margin: 0 auto; padding: 48px 16px 64px; }
-  h1, h2, h3 { color: var(--ink); line-height: 1.2; }
+  h1, h2 { color: var(--ink); line-height: 1.2; }
   h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0 0 12px; }
   a { color: var(--gold); }
   a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -38,15 +40,25 @@
     background: var(--paper); color: var(--ink); font: 600 1.125rem/1.2 Inter, system-ui, sans-serif; }
   .hint { grid-column: 1 / -1; margin: 0; font-size: .875rem; color: var(--muted); }
 
-  .schedule { list-style: none; margin: 32px 0 0; padding: 0; }
+  .timeline { display: flex; gap: 2px; height: 28px; margin-top: 32px; }
+  .band { flex: 1 1 0; min-width: 0; overflow: hidden; display: flex; align-items: center; padding: 0 6px;
+    border-radius: 4px; font: 500 .75rem/1 var(--mono); white-space: nowrap; color: var(--on-gold); }
+  .band.nolabel { color: transparent; }
+  .b0 { background: var(--b0); } .b1 { background: var(--b1); } .b2 { background: var(--b2); }
+  .b3 { background: var(--b3); color: var(--ink); } .b4 { background: var(--b4); color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 10px 0 0; padding: 0;
+    font-size: .8125rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+  .legend span { color: var(--body); }
+
+  .schedule { list-style: none; margin: 24px 0 0; padding: 0; }
   .schedule li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; padding: 18px 0;
     border-top: 1px solid var(--line); }
   .time { font: 500 1rem/1.5 var(--mono); color: var(--gold); white-space: nowrap; }
   .schedule h2 { margin: 0 0 2px; font-size: 1.0625rem; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .schedule p { margin: 0; }
-  .schedule .why { font-size: .875rem; color: var(--muted); }
-  .schedule .why a { color: var(--muted); }
+  .why { font-size: .875rem; color: var(--muted); }
   .note { margin: 0; padding: 18px 0; border-top: 1px solid var(--line); }
 
   .actions { margin-top: 24px; }
@@ -54,6 +66,16 @@
     font: 600 1rem/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
   button:hover { filter: brightness(1.1); }
   .actions p { margin: 8px 0 0; font-size: .875rem; color: var(--muted); }
+  .log { margin-top: 48px; }
+  .log h2 { font-size: 1.5rem; margin: 0 0 8px; }
+  .log > p { margin: 0 0 16px; color: var(--muted); }
+  .log form button { align-self: end; }
+  .stats { list-style: none; margin: 24px 0 0; padding: 0; color: var(--ink); }
+  .loglist { list-style: none; margin: 16px 0 0; padding: 0; }
+  .loglist li { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 12px; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--line); }
+  .link-btn { padding: 4px 8px; background: none; color: var(--muted); text-decoration: underline; font-size: .875rem; }
+  #log-status:empty { display: none; }
   footer { margin-top: 48px; font-size: .875rem; color: var(--muted); }
   footer a { color: var(--muted); }
 </style>
@@ -78,64 +100,46 @@
 
   <section>
     <p class="sr-only" id="summary" aria-live="polite"></p>
+    <div class="timeline" id="timeline" role="img"></div>
+    <ul class="legend" id="legend" aria-hidden="true"></ul>
     <ol class="schedule" id="schedule"></ol>
     <p class="note"><strong>Alcohol:</strong> if you drink, finish well before bed and keep it light. Alcohol helps you fall asleep but breaks up the second half of the night. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Why</a></p>
   </section>
 
   <div class="actions">
     <button type="button" id="ics">Add reminders to my calendar</button>
-    <p>Downloads a calendar file with a daily reminder for each step above, starting tomorrow. The bedtime alert comes 30 minutes early so you have time to get ready. Open the file to add the reminders to Google, Apple or Outlook Calendar. They show as free time, so they never block meetings.</p>
+    <p>Downloads a calendar file with a daily reminder for each step above, starting tomorrow. Open the file to add the reminders to Google, Apple or Outlook Calendar. They show as free time, so they never block meetings.</p>
     <p>To stop the reminders, delete each repeating event in your calendar and choose "all events". Changed your schedule? Delete the old reminders first, then add the new file, so you don't get both.</p>
   </div>
+
+  <section class="log" aria-labelledby="log-title">
+    <h2 id="log-title">Sleep log</h2>
+    <p>Log each night to see how steady your wake time is. A steady wake time keeps your body clock steady. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#regularity">Why</a></p>
+    <form id="logform">
+      <div>
+        <label for="log-date">Morning of</label>
+        <input id="log-date" type="date" required>
+      </div>
+      <div>
+        <label for="log-bed">Went to bed</label>
+        <input id="log-bed" type="time" required>
+      </div>
+      <div>
+        <label for="log-wake">Woke up</label>
+        <input id="log-wake" type="time" required>
+      </div>
+      <button>Save night</button>
+      <p class="hint">Saved in this browser only. Clearing your browser data erases it.</p>
+    </form>
+    <p class="hint" id="log-status" role="status"></p>
+    <ul class="stats" id="log-stats"></ul>
+    <ul class="loglist" id="log-list"></ul>
+  </section>
 
   <footer>General information, not medical advice. Every number here comes from the <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Health Optimizer Sleep page</a>, which cites its sources. If poor sleep lasts for months, talk to a clinician.</footer>
 </main>
 
 <script src="plan.js"></script>
-<script>
-  const RESEARCH = 'https://toneyzhen.github.io/health-optimizer/sleep.html#';
-  const $ = id => document.getElementById(id);
-  const fmt = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60)
-    .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-  for (const h of BED_OPTIONS) $('inbed').add(new Option(`${h} hours`, h, false, h === 8));
-
-  // Remember the last inputs on this device (optional; works without storage)
-  try {
-    const saved = JSON.parse(localStorage.getItem('sleep-plan') || 'null');
-    if (saved) { $('wake').value = saved.wake; $('inbed').value = saved.inbed; }
-  } catch (e) {}
-  if ($('inbed').selectedIndex < 0) $('inbed').value = 8; // saved value no longer an option
-
-  function current() {
-    const ms = $('wake').valueAsNumber; // NaN when the box is empty
-    return Number.isNaN(ms) ? null : plan(ms / 60000, Number($('inbed').value));
-  }
-
-  function render() {
-    const p = current();
-    if (!p) return;
-    try { localStorage.setItem('sleep-plan', JSON.stringify({ wake: $('wake').value, inbed: $('inbed').value })); } catch (e) {}
-    $('schedule').innerHTML = schedule(p).map(s => `
-      <li><span class="time">${s.prefix}${fmt(s.time)}</span>
-      <div><h2>${s.title}</h2><p>${s.text} <a class="why" href="${RESEARCH}${s.anchor}">Why</a></p></div></li>`).join('');
-    // Screen readers hear this one line on each change, not the whole list
-    $('summary').textContent = `Bedtime ${fmt(p.bed)}. Last coffee by ${fmt(p.coffee)}.`;
-  }
-
-  $('ics').addEventListener('click', () => {
-    const p = current();
-    if (!p) return;
-    const start = new Date(); start.setDate(start.getDate() + 1);
-    const url = URL.createObjectURL(new Blob([toICS(p, start)], { type: 'text/calendar' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'sleep-schedule.ics' });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-
-  $('wake').addEventListener('input', render);
-  $('inbed').addEventListener('change', render);
-  render();
-</script>
+<script src="page.js"></script>
 </body>
 </html>

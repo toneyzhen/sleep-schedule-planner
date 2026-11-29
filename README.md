@@ -1,6 +1,8 @@
 # Sleep Schedule Planner
 
-Enter your wake time and get a daily sleep schedule: when to get daylight, your last pre-workout drink and coffee, when to dim the lights, and bedtime. One button downloads daily calendar reminders (`.ics`) for Google, Apple or Outlook Calendar.
+Enter your wake time and get a daily sleep schedule: when to get daylight, your last high-dose caffeine and coffee, when to dim the lights, when to get the bedroom ready, and bedtime. A 24-hour timeline shows the day at a glance. One button downloads daily calendar reminders (`.ics`) for Google, Apple or Outlook Calendar.
+
+The sleep log records when you actually went to bed and woke up, and shows how steady your wake time was over your last 7 logged nights. It is stored in this browser only.
 
 Part of [Health Optimizer](https://toneyzhen.github.io/health-optimizer/), the tool for the Sleep pillar.
 
@@ -21,7 +23,7 @@ Cutoffs are rounded **earlier** to the nearest 5 minutes, never later.
 
 The numbers are copied into `plan.js`, not loaded from the hub. If the Sleep page changes a number, change it in `plan.js` too.
 
-Not from research: the bedtime calendar alert fires 30 minutes early so there is time to get ready (`BED_ALERT_MIN` in `plan.js`).
+Not from research: "Get the bedroom ready" comes 30 minutes before bed (`READY_MIN` in `plan.js`). The bedroom advice itself is from the Sleep page.
 
 ## Files
 
@@ -31,6 +33,6 @@ Not from research: the bedtime calendar alert fires 30 minutes early so there is
 
 ## Design
 
-Same palette and fonts as Health Optimizer (dark black-and-gold, Inter and JetBrains Mono). The colors are copied into `index.html`, not linked, so a change to the hub can't break this tool.
+Same palette and fonts as Health Optimizer (dark black-and-gold, Inter and JetBrains Mono). The timeline uses one gold hue from light to dark, checked for contrast against the card background. The colors are copied into `index.html`, not linked, so a change to the hub can't break this tool.
 
 General information, not medical advice.
