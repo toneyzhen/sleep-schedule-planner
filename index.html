@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleep Schedule Planner</title>
+<meta name="description" content="Enter your wake time and get a daily sleep schedule: bedtime, caffeine cutoff, when to dim the lights, and calendar reminders.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+  /* Same palette and fonts as Health Optimizer */
+  :root {
+    color-scheme: dark;
+    --paper:#080808; --card:#101010; --ink:#f5f0e8; --body:#d9d3c9; --muted:#8a8a8a;
+    --line:#232323; --gold:#c9a84c; --gold-soft:rgba(201,168,76,.15); --on-gold:#080808;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--body);
+    font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 16px 64px; }
+  h1, h2, h3 { color: var(--ink); line-height: 1.2; }
+  h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin: 0 0 12px; }
+  a { color: var(--gold); }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .back { display: inline-block; margin-bottom: 24px; font-size: .875rem; text-decoration: none; }
+  .lede { font-size: 1.125rem; margin: 0 0 32px; color: var(--muted); }
+
+  form { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; padding: 24px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  @media (max-width: 480px) { form { grid-template-columns: 1fr; } }
+  label { display: block; margin-bottom: 6px; font: 500 .75rem/1.5 var(--mono); color: var(--gold);
+    text-transform: uppercase; letter-spacing: .08em; }
+  input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--paper); color: var(--ink); font: 600 1.125rem/1.2 Inter, system-ui, sans-serif; }
+  .hint { grid-column: 1 / -1; margin: 0; font-size: .875rem; color: var(--muted); }
+
+  .schedule { list-style: none; margin: 32px 0 0; padding: 0; }
+  .schedule li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; padding: 18px 0;
+    border-top: 1px solid var(--line); }
+  .time { font: 500 1rem/1.5 var(--mono); color: var(--gold); white-space: nowrap; }
+  .schedule h3 { margin: 0 0 2px; font-size: 1.0625rem; }
+  .schedule p { margin: 0; }
+  .schedule .why { font-size: .875rem; color: var(--muted); }
+  .schedule .why a { color: var(--muted); }
+  .note { margin: 0; padding: 18px 0; border-top: 1px solid var(--line); }
+
+  .actions { margin-top: 24px; }
+  button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--gold); color: var(--on-gold);
+    font: 600 1rem/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+  button:hover { filter: brightness(1.1); }
+  .actions p { margin: 8px 0 0; font-size: .875rem; color: var(--muted); }
+  footer { margin-top: 48px; font-size: .875rem; color: var(--muted); }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="https://toneyzhen.github.io/health-optimizer/">← Health Optimizer</a>
+  <h1>Sleep Schedule Planner</h1>
+  <p class="lede">Enter the time you wake up. You'll get a daily schedule built from the research on the Sleep page: when to stop caffeine, when to dim the lights, and when to go to bed.</p>
+
+  <form id="form" onsubmit="return false">
+    <div>
+      <label for="wake">Wake time</label>
+      <input id="wake" type="time" value="07:00" required>
+    </div>
+    <div>
+      <label for="inbed">Time in bed</label>
+      <select id="inbed"></select>
+    </div>
+    <p class="hint">Adults need at least 7 hours of actual sleep. Allow a little more time in bed, since falling asleep takes a while.</p>
+  </form>
+
+  <section aria-live="polite">
+    <ol class="schedule" id="schedule"></ol>
+    <p class="note"><strong>Alcohol:</strong> if you drink, finish well before bed and keep it light. Alcohol helps you fall asleep but breaks up the second half of the night. <a class="why" href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Why</a></p>
+  </section>
+
+  <div class="actions">
+    <button type="button" id="ics">Add reminders to my calendar</button>
+    <p>Downloads a calendar file with daily reminders for morning daylight, last coffee, dimming the lights and bedtime, starting tomorrow. Open it to add them to Google, Apple or Outlook Calendar.</p>
+  </div>
+
+  <footer>General information, not medical advice. Every number here comes from the <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Health Optimizer Sleep page</a>, which cites its sources. If poor sleep lasts for months, talk to a clinician.</footer>
+</main>
+
+<script src="plan.js"></script>
+<script>
+  const RESEARCH = 'https://toneyzhen.github.io/health-optimizer/sleep.html#';
+  const $ = id => document.getElementById(id);
+  const fmt = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60)
+    .toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  for (const h of BED_OPTIONS) $('inbed').add(new Option(`${h} hours`, h, false, h === 8));
+
+  // Remember the last inputs on this device (optional; works without storage)
+  try {
+    const saved = JSON.parse(localStorage.getItem('sleep-plan') || 'null');
+    if (saved) { $('wake').value = saved.wake; $('inbed').value = saved.inbed; }
+  } catch (e) {}
+
+  function current() {
+    const [h, m] = $('wake').value.split(':').map(Number);
+    return Number.isFinite(h) ? plan(h * 60 + m, Number($('inbed').value)) : null;
+  }
+
+  function render() {
+    const p = current();
+    if (!p) return;
+    try { localStorage.setItem('sleep-plan', JSON.stringify({ wake: $('wake').value, inbed: $('inbed').value })); } catch (e) {}
+    const items = [
+      [p.wake, '', 'Wake up and get daylight', 'Same time every day, weekends included. Get outside in daylight soon after.', 'regularity'],
+      [p.preworkout, 'by ', 'Last pre-workout drink', 'High-dose caffeine drinks need about 13 hours to clear before bed.', 'caffeine'],
+      [p.coffee, 'by ', 'Last coffee', 'A typical cup should be finished about 9 hours before bed.', 'caffeine'],
+      [p.dim, 'from ', 'Dim the lights', 'Switch to dim, warm lamps and turn screen brightness down for the last 3 hours.', 'light'],
+      [p.bed, '', 'Bedtime', `${$('inbed').value} hours before your wake time.`, 'duration'],
+    ].sort((a, b) => wrap(a[0] - p.wake) - wrap(b[0] - p.wake)); // order of the day, starting at waking
+    $('schedule').innerHTML = items.map(([t, prefix, title, text, anchor]) => `
+      <li><span class="time">${prefix}${fmt(t)}</span>
+      <div><h3>${title}</h3><p>${text} <a class="why" href="${RESEARCH}${anchor}">Why</a></p></div></li>`).join('');
+  }
+
+  $('ics').addEventListener('click', () => {
+    const p = current();
+    if (!p) return;
+    const start = new Date(); start.setDate(start.getDate() + 1);
+    const url = URL.createObjectURL(new Blob([toICS(p, start)], { type: 'text/calendar' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'sleep-schedule.ics' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  $('wake').addEventListener('input', render);
+  $('inbed').addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>
