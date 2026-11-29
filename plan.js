@@ -3,8 +3,8 @@
 // https://toneyzhen.github.io/health-optimizer/sleep.html
 // If that page changes a number, change it here too.
 const DAY = 1440;
-const COFFEE_HOURS = 8.8;      // typical coffee: finish 8.8 h before bed (Gardiner 2023)
-const PREWORKOUT_HOURS = 13.2; // high-dose pre-workout drink: 13.2 h before bed (Gardiner 2023)
+const COFFEE_HOURS = 8.8;      // typical coffee, 107 mg per 250 mL: finish 8.8 h before bed (Gardiner 2023)
+const PREWORKOUT_HOURS = 13.2; // standard pre-workout serving, 217.5 mg: 13.2 h before bed (Gardiner 2023)
 const DIM_HOURS = 3;           // keep light dim from 3 h before bed (Brown 2022)
 const BED_OPTIONS = [7, 7.5, 8, 8.5, 9]; // hours in bed; 7+ h of sleep is the target (Watson 2015)
 const BED_ALERT_MIN = 30;      // not research: the bedtime alert fires early so there is time to get ready
@@ -32,9 +32,9 @@ function schedule(p) {
     { key: 'daylight', time: p.wake, prefix: '', anchor: 'regularity', title: 'Wake up and get daylight',
       text: 'Same time every day, weekends included. Get outside in daylight soon after.' },
     { key: 'preworkout', time: p.preworkout, prefix: 'by ', anchor: 'caffeine', title: 'Last high-dose caffeine',
-      text: 'Pre-workout drinks and other high-dose caffeine need about 13 hours to clear before bed.' },
+      text: 'A pre-workout drink (about 217 mg of caffeine) or anything as strong needs about 13 hours to clear before bed.' },
     { key: 'coffee', time: p.coffee, prefix: 'by ', anchor: 'caffeine', title: 'Last coffee',
-      text: 'Finish a typical cup about 9 hours before bed. This is an average: if caffeine keeps you up, stop earlier.' },
+      text: 'Finish a typical cup (about 107 mg of caffeine) about 9 hours before bed. This is an average: if caffeine keeps you up, stop earlier.' },
     { key: 'dim', time: p.dim, prefix: 'from ', anchor: 'light', title: 'Dim the lights',
       text: 'Switch to dim, warm lamps and turn screen brightness down for the last 3 hours.' },
     { key: 'bed', time: p.bed, prefix: '', anchor: 'duration', title: 'Bedtime',

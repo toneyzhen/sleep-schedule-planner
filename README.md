@@ -13,8 +13,8 @@ Every number comes from the [Health Optimizer Sleep page](https://toneyzhen.gith
 | Rule | Number | Source |
 |------|--------|--------|
 | Time in bed | 7–9 h options; 7+ h of sleep for adults | Watson 2015 (AASM/SRS consensus) |
-| Last coffee | 8.8 h before bed | Gardiner 2023 (meta-analysis) |
-| Last pre-workout drink | 13.2 h before bed | Gardiner 2023 |
+| Last coffee | 8.8 h before bed (typical cup, about 107 mg) | Gardiner 2023 (meta-analysis) |
+| Last high-dose caffeine | 13.2 h before bed (pre-workout serving, about 217 mg) | Gardiner 2023 |
 | Dim the lights | 3 h before bed | Brown 2022 (expert consensus) |
 
 Cutoffs are rounded **earlier** to the nearest 5 minutes, never later.
