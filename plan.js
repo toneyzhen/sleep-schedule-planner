@@ -16,7 +16,7 @@ const HABITS = [
   { key: 'preworkout', title: 'High-dose caffeine', text: 'Pre-workout or a strong energy drink' },
   { key: 'meal', title: 'An earlier last meal', text: 'A little space before bed' },
   { key: 'midday', title: 'Another outdoor break', text: 'A flexible daylight nudge' },
-  { key: 'bedroom', title: 'Bedroom preparation', text: 'A reminder to get comfortable' },
+  { key: 'bedroom', title: 'Bedroom preparation', text: 'A flexible step before bed' },
 ];
 // With at most 9 h in bed, every cutoff lands after waking (13.2 + 9 < 24), so no "before you wake" case.
 
@@ -126,6 +126,16 @@ function dayState(p, habitKeys, now) {
   return { groups, elapsed, resting, next, until: wrap(next.time - now) };
 }
 
+// A continuous window from dimming the lights to the following wake time.
+// Fractions use clock minutes, including plans that cross midnight.
+function restTimeline(p, now) {
+  const wind = wrap(p.bed - p.dim), rest = wrap(p.wake - p.bed);
+  const duration = wind + rest, elapsed = wrap(now - p.dim);
+  return { wind, rest, duration, bedAt: wind / duration, nowAt: elapsed <= duration ? elapsed / duration : null };
+}
+
+const wakeOffset = (wake, target) => wrap(wake - target + DAY / 2) - DAY / 2;
+
 // Seven actual calendar mornings. Missing entries stay empty instead of joining
 // unrelated nights together. Local calendar arithmetic avoids DST date shifts.
 function weekNights(log, endDate) {
@@ -165,4 +175,4 @@ function toICS(p, startDate, now = new Date(), selectedKeys = schedule(p).map(s 
   return lines.map(fold).join('\r\n') + '\r\n'; // the iCalendar format requires CRLF line endings
 }
 
-if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, weekNights, cleanLog, addNight, logStats, toICS, BED_OPTIONS, HABITS, CORE_KEYS };
+if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, restTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS, BED_OPTIONS, HABITS, CORE_KEYS };

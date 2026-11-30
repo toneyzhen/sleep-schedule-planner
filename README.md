@@ -1,32 +1,44 @@
 # Sleep Schedule Planner
 
-A daily sleep plan with a prominent bedtime and wake time, a 24-hour rhythm dial, a next-up state, and an agenda that expands in place. Part of [Health Optimizer](https://toneyzhen.github.io/health-optimizer/).
+Plan a daily sleep window, see the next action, choose calendar reminders, and keep a local sleep journal. Part of [Health Optimizer](https://toneyzhen.github.io/health-optimizer/).
 
-**Use it:** open `index.html` in a browser. No install, server, build, or account is needed.
+**Use it:** open `index.html` in a browser. No install, build, server, or account is needed.
 
 ## Daily plan
 
-Choose a wake time and 7–9 hours in bed. The sleep window updates immediately, including dates for plans that cross midnight. The dial uses a real 24-hour clock: active day, three hours of winding down, then the planned rest window. On small screens, a compact proportional strip replaces the dial.
+The sleep window shows bedtime, wake time, and their dates. Choose a wake time and 7–9 hours in bed. Valid plans are saved automatically. On a return visit, the sleep-time controls start collapsed under **Edit sleep times**.
 
-The default agenda has four moments: waking, the coffee cutoff, dimming the lights, and bedtime. Optional habits add high-dose caffeine, the last meal, another outdoor break, or bedroom preparation. Simultaneous actions share one agenda row, with individual explanations and source links inside.
+**Customize habits** and **Calendar reminders** sit directly below the sleep window on every screen size. Customization changes the plan immediately, confirms the changed action and time, and offers a full schedule preview. Its confirmation and Done button stay visible while the options scroll on smaller screens.
 
-The next-up card follows the local clock and selected habits. During the planned rest window it says so explicitly; it never claims the user is actually asleep.
+The default schedule has waking, the coffee cutoff, dimming the lights, and bedtime. Optional habits add high-dose caffeine, a last-meal cutoff, an outdoor break, or bedroom preparation. Actions at the same time share a row. Each row expands in place for guidance, assumptions, and source links.
+
+The next-up card includes the actual instruction. During the planned rest window it identifies the window without claiming the person is asleep.
+
+## Evening timeline
+
+The same graphic works on phones and desktops. It starts at dimming the lights, marks bedtime at the boundary between winding down and rest, and ends at the next wake time. Segment widths are proportional to clock minutes: three hours of winding down plus the chosen time in bed.
+
+Select **Dim lights**, **Bedtime**, or **Wake up** to inspect its instruction. Times, boundary position, durations, and dates update with the sleep plan. A green marker appears when the current clock time falls within the displayed window; otherwise the graphic shows how long until winding down starts. Overnight and daytime rest schedules are supported. The illustration represents the plan rather than local sunrise, sunset, or measured sleep.
 
 ## Calendar reminders
 
-Choose reminders in a preview before downloading. The default is two: dimming the lights and bedtime. Only selected, enabled reminders enter the `.ics` file. Events repeat daily from tomorrow, follow local clock time, show as free, and contain an alert at the event time.
+Adding a habit only shows it in the plan. Calendar choices are separate and marked in the agenda as **Export selected**; those badges describe the next calendar file, not active notifications.
 
-Import the file with your calendar's import option. Calendar clients handle re-imports differently: **remove old repeating series before importing a changed schedule**, including reminders you have deselected here. Stable event IDs and increasing sequence numbers are retained for clients that support updating imports.
+The default export contains two reminders: dimming the lights and bedtime. Preview and select reminders before downloading. Only selected, enabled actions enter the `.ics` file. Events repeat daily from tomorrow, follow local clock time, show as free, and contain an alert at the event time.
+
+Import the file into a calendar to activate alerts. Calendar clients handle re-imports differently: **remove old repeating series before importing a changed schedule**, including reminders you have deselected here. Stable event IDs and increasing sequence numbers are retained for clients that support updating imports.
 
 ## Sleep journal
 
-Open **Sleep journal** in the persistent navigation, or use the `#journal` link.
+Open **Journal** in the persistent navigation or use `#journal`.
 
-Actual bedtime and wake time start blank. **Use planned times** fills them only after an explicit action; saving is a separate confirmation. There is one entry per morning date. Selecting an existing date or choosing Edit loads that entry; saving replaces it. Delete has a visible undo action.
+The empty journal contains the entry form without blank charts or zero statistics. Actual bedtime and wake time start blank. **Use planned times** fills them only after an explicit action; saving remains a separate confirmation.
 
-The chart shows the past seven calendar mornings against the current wake target. Missing mornings remain gaps. One entry is described as one observation, not a consistency pattern. The summary distinguishes time in bed from sleep duration. Older entries remain in the history.
+One recorded morning shows a factual summary. Two or more mornings in the past seven calendar days reveal the wake-time chart and summary statistics. Missing mornings stay as gaps. Tap or click a dot for its date, exact wake time, and signed difference from the current target. Keyboard users can focus the chart and use Left, Right, Home, or End to inspect points. SVG text renders at its intended size instead of shrinking a desktop chart onto phones.
 
-Plans, habit choices, reminder choices, and journal entries stay in local browser storage. Existing `sleep-plan` and `sleep-log` data from the earlier version are preserved. Clearing browser data erases them. Calculation still works when storage is blocked; journal changes then last only for the open page.
+There is one entry per morning date. Edit or select a saved date to load it; saving replaces that morning's entry. Delete offers a visible undo. Restoring a different deleted entry preserves an unfinished draft. Older entries remain in history.
+
+Plans, habit choices, calendar choices, and journal entries stay in this browser's local storage. Existing `sleep-plan`, `sleep-preferences`, and `sleep-log` data are preserved. Clearing browser data erases them. Calculation works when storage is blocked; journal changes then last only for the open page, with a visible message.
 
 ## Timing and sources
 
@@ -40,16 +52,16 @@ The [Health Optimizer Sleep page](https://toneyzhen.github.io/health-optimizer/s
 | Last meal | 3 h before bed, the earlier end of 2–3 h | Katz 2022 (ACG reflux guideline), Chung 2020 (student survey) |
 | Dim the lights | 3 h before bed | Brown 2022 (expert consensus) |
 
-**Product choices:** the outdoor break sits halfway between waking and dimming the lights; bedroom preparation sits 30 minutes before bed. Their exact placement is flexible and is labeled as such in the interface. The agenda has equal row spacing; only the dial and small-screen strip imply a proportional time scale.
+**Product choices:** the outdoor break sits halfway between waking and dimming the lights; bedroom preparation sits 30 minutes before bed. Their exact placement is flexible and labeled in the interface. Agenda rows are evenly spaced; the evening graphic represents proportional time.
 
-The source values live in `plan.js`; update them there if the cited guidance changes.
+The values live in `plan.js`; update them there if the cited guidance changes.
 
 ## Files and checks
 
-- `index.html`: document structure and the reminder dialog.
-- `style.css`: responsive day-to-night design, focus states, and reduced-motion support.
-- `page.js`: rendering, navigation, preferences, local journal storage, and downloads.
-- `plan.js`: schedule calculations, grouped agenda, next-up state, calendar-week data, and calendar export.
+- `index.html`: document structure, plan, journal, and dialogs.
+- `style.css`: responsive layout, readable typography, focus states, and reduced-motion support.
+- `page.js`: rendering, navigation, preferences, chart inspection, local storage, and downloads.
+- `plan.js`: calculations, grouped agenda, next-up state, evening timeline, wake differences, calendar-week data, and calendar export.
 - `test.js`: run `node test.js`. Also run `node --check page.js`.
 
 General information, not medical advice.

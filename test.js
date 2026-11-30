@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('assert');
-const { plan, schedule, groupSchedule, dayState, weekNights, cleanLog, addNight, logStats, toICS, HABITS } = require('./plan.js');
+const { plan, schedule, groupSchedule, dayState, restTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS, HABITS } = require('./plan.js');
 const t = (h, m = 0) => h * 60 + m;
 
 // Typical day: wake 7:00, 8 h in bed
@@ -60,6 +60,24 @@ assert.strictEqual(dayState(latePlan, [], t(0, 30)).resting, false);
 assert.strictEqual(dayState(latePlan, [], t(0, 30)).next.id, 'bed');
 assert.strictEqual(dayState(latePlan, [], t(3)).resting, true);
 assert.strictEqual(dayState(plan(t(14), 8), [], t(4)).next.id, 'bed');
+
+// The evening graphic is proportional through midnight and ends at the next wake time.
+let timeline = restTimeline(p, t(23));
+assert.strictEqual(timeline.wind, 180);
+assert.strictEqual(timeline.rest, 480);
+assert.strictEqual(timeline.duration, 660);
+assert.strictEqual(timeline.nowAt, timeline.bedAt);
+assert.strictEqual(restTimeline(p, t(19, 59)).nowAt, null);
+assert.strictEqual(restTimeline(p, t(20)).nowAt, 0);
+assert.strictEqual(restTimeline(p, t(3)).nowAt, 420 / 660);
+assert.strictEqual(restTimeline(p, t(7)).nowAt, 1);
+assert.strictEqual(restTimeline(p, t(7, 1)).nowAt, null);
+assert.strictEqual(restTimeline(latePlan, t(1)).nowAt, 90 / 600);
+assert.strictEqual(restTimeline(plan(t(14), 8), t(11)).nowAt, 480 / 660);
+// Chart readouts use signed differences rather than a 24-hour jump at midnight.
+assert.strictEqual(wakeOffset(t(23, 50), t(0, 10)), -20);
+assert.strictEqual(wakeOffset(t(0, 10), t(23, 50)), 20);
+assert.strictEqual(wakeOffset(t(7), t(7)), 0);
 
 // Calendar file
 const ics = toICS(plan(t(7), 8), new Date(2026, 11, 1), new Date(Date.UTC(2026, 10, 29, 12)));
