@@ -54,7 +54,7 @@ function windowDates(p) {
   $('bed-date').textContent = dateText(today(bed)); $('wake-date').textContent = dateText(today(wake));
 }
 let timelineSteps = [], lastTimelineWidth = 0;
-const CARD_HEIGHT = 90, CARD_ROW_GAP = 12, CARDS_TOP = 126, TRACK_Y = 82;
+const CARD_HEIGHT = 80, CARD_ROW_GAP = 10, CARDS_TOP = 116, TRACK_Y = 82;
 const CARD_TITLES = {
   daylight: 'Wake & daylight', preworkout: 'High-dose caffeine', midday: 'Outdoor break',
   coffee: 'Last coffee', meal: 'Last meal', dim: 'Dim lights', bedroom: 'Bedroom ready', bed: 'Bedtime',
@@ -64,8 +64,8 @@ function layoutDayCards() {
   const p = current(), host = $('day-timeline'), width = host.clientWidth;
   if (!p || !width || !timelineSteps.length) return;
   lastTimelineWidth = width;
-  const cardWidth = Math.min(192, Math.max(128, Math.floor(width * .17)));
-  const layout = layoutTimeline(timelineSteps, width, cardWidth);
+  const cardWidth = Math.min(144, Math.max(112, Math.floor(width * .145)));
+  const layout = layoutTimeline(timelineSteps, width, cardWidth, 10);
   const height = CARDS_TOP + layout.lanes * (CARD_HEIGHT + CARD_ROW_GAP) - CARD_ROW_GAP;
   host.style.height = `${height}px`;
   $('timeline-connectors').setAttribute('viewBox', `0 0 ${width} ${height}`);

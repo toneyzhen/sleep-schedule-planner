@@ -86,14 +86,14 @@ assert.deepStrictEqual(layoutTimeline(dayTimeline(p, t(8)).steps, 343, 128),
 for (const width of [240, 273, 300, 343, 720, 992, 1440]) {
   for (const wake of [0, t(7), t(14, 30)]) for (const hours of [7, 8, 9]) {
     const model = dayTimeline(plan(wake, hours), 0);
-    const requested = Math.min(192, Math.max(128, Math.floor(width * .17)));
-    const layout = layoutTimeline(model.steps, width, requested);
+    const requested = Math.min(144, Math.max(112, Math.floor(width * .145)));
+    const layout = layoutTimeline(model.steps, width, requested, 10);
     assert.strictEqual(layout.cards.length, 8);
     for (const card of layout.cards) {
       assert.ok(card.left >= -0.001 && card.left + card.width <= width + 0.001);
       assert.ok(card.anchor >= card.left - 0.001 && card.anchor <= card.left + card.width + 0.001);
       for (const other of layout.cards) if (card.index < other.index && card.lane === other.lane) {
-        assert.ok(card.left + card.width + 12 <= other.left + 0.001, 'cards overlap');
+        assert.ok(card.left + card.width + 10 <= other.left + 0.001, 'cards overlap');
       }
     }
     const meal = layout.cards.find(c => c.key === 'meal'), dim = layout.cards.find(c => c.key === 'dim');
