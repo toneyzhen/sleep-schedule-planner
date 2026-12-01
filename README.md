@@ -8,23 +8,21 @@ Plan a daily sleep window, see the next action, choose calendar reminders, and k
 
 The sleep window shows bedtime, wake time, and their dates. Choose a wake time and 7–9 hours in bed. Valid plans are saved automatically. On a return visit, the sleep-time controls start collapsed under **Edit sleep times**.
 
-**Customize habits** and **Calendar reminders** sit directly below the sleep window on every screen size. Customization changes the plan immediately, confirms the changed action and time, and offers a full schedule preview. Its confirmation and Done button stay visible while the options scroll on smaller screens.
+All eight habits are always displayed: waking and daylight, high-dose caffeine, an outdoor break, coffee, the last meal, dimming the lights, bedroom preparation, and bedtime. There is no customization or hidden-habit setting. Previous habit-visibility preferences are ignored; saved sleep times, reminder choices, and journal entries remain available.
 
-The default schedule has waking, the coffee cutoff, dimming the lights, and bedtime. Optional habits add high-dose caffeine, a last-meal cutoff, an outdoor break, or bedroom preparation. Actions at the same time share a row. Each row expands in place for guidance, assumptions, and source links.
+## Wake-to-bed timeline
 
-The next-up card includes the actual instruction. During the planned rest window it identifies the window without claiming the person is asleep.
+The horizontal axis always starts at the planned wake time and ends at bedtime. With a 7 AM wake time and 11 PM bedtime, those bounds stay fixed throughout the day. The elapsed fill and current-time marker move along that axis; the scale never follows the current time.
 
-## Evening timeline
+Every habit has a compact card connected to its true time on the line. Cards use additional rows when necessary to prevent overlap, including on phones. Meal and dim-light cards remain separate even though they share a time marker. Select a card for its full guidance, assumptions, and source. The next step is highlighted on both the line and its card; simultaneous next steps are highlighted together.
 
-The same graphic works on phones and desktops. It starts at dimming the lights, marks bedtime at the boundary between winding down and rest, and ends at the next wake time. Segment widths are proportional to clock minutes: three hours of winding down plus the chosen time in bed.
+After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. Midnight-crossing and daytime rest schedules are supported.
 
-Select **Dim lights**, **Bedtime**, or **Wake up** to inspect its instruction. Times, boundary position, durations, and dates update with the sleep plan. A green marker appears when the current clock time falls within the displayed window; otherwise the graphic shows how long until winding down starts. Overnight and daytime rest schedules are supported. The illustration represents the plan rather than local sunrise, sunset, or measured sleep.
+Keyboard users can Tab through the cards or use Left, Right, Home, and End. Enter opens guidance; Escape closes it and restores focus. Card positions stay unchanged as the clock advances.
 
 ## Calendar reminders
 
-Adding a habit only shows it in the plan. Calendar choices are separate and marked in the agenda as **Export selected**; those badges describe the next calendar file, not active notifications.
-
-The default export contains two reminders: dimming the lights and bedtime. Preview and select reminders before downloading. Only selected, enabled actions enter the `.ics` file. Events repeat daily from tomorrow, follow local clock time, show as free, and contain an alert at the event time.
+Calendar reminders remain selectable independently of the visible habits. All eight actions are available in the reminder preview. The default export contains two reminders: dimming the lights and bedtime. Only selected actions enter the `.ics` file. Events repeat daily from tomorrow, follow local clock time, show as free, and contain an alert at the event time.
 
 Import the file into a calendar to activate alerts. Calendar clients handle re-imports differently: **remove old repeating series before importing a changed schedule**, including reminders you have deselected here. Stable event IDs and increasing sequence numbers are retained for clients that support updating imports.
 
@@ -38,7 +36,7 @@ One recorded morning shows a factual summary. Two or more mornings in the past s
 
 There is one entry per morning date. Edit or select a saved date to load it; saving replaces that morning's entry. Delete offers a visible undo. Restoring a different deleted entry preserves an unfinished draft. Older entries remain in history.
 
-Plans, habit choices, calendar choices, and journal entries stay in this browser's local storage. Existing `sleep-plan`, `sleep-preferences`, and `sleep-log` data are preserved. Clearing browser data erases them. Calculation works when storage is blocked; journal changes then last only for the open page, with a visible message.
+Plans, calendar choices, and journal entries stay in this browser's local storage. Existing `sleep-plan`, `sleep-preferences`, and `sleep-log` data are preserved. Clearing browser data erases them. Calculation works when storage is blocked; journal changes then last only for the open page, with a visible message.
 
 ## Timing and sources
 
@@ -52,7 +50,7 @@ The [Health Optimizer Sleep page](https://toneyzhen.github.io/health-optimizer/s
 | Last meal | 3 h before bed, the earlier end of 2–3 h | Katz 2022 (ACG reflux guideline), Chung 2020 (student survey) |
 | Dim the lights | 3 h before bed | Brown 2022 (expert consensus) |
 
-**Product choices:** the outdoor break sits halfway between waking and dimming the lights; bedroom preparation sits 30 minutes before bed. Their exact placement is flexible and labeled in the interface. Agenda rows are evenly spaced; the evening graphic represents proportional time.
+**Product choices:** the outdoor break sits halfway between waking and dimming the lights; bedroom preparation sits 30 minutes before bed. Their exact placement is flexible and labeled in the interface. The wake-to-bed line represents proportional time; cards use separate rows to stay readable.
 
 The values live in `plan.js`; update them there if the cited guidance changes.
 
@@ -61,7 +59,7 @@ The values live in `plan.js`; update them there if the cited guidance changes.
 - `index.html`: document structure, plan, journal, and dialogs.
 - `style.css`: responsive layout, readable typography, focus states, and reduced-motion support.
 - `page.js`: rendering, navigation, preferences, chart inspection, local storage, and downloads.
-- `plan.js`: calculations, grouped agenda, next-up state, evening timeline, wake differences, calendar-week data, and calendar export.
+- `plan.js`: calculations, simultaneous steps, next-up state, fixed timeline bounds, collision-free card layout, wake differences, calendar-week data, and calendar export.
 - `test.js`: run `node test.js`. Also run `node --check page.js`.
 
 General information, not medical advice.

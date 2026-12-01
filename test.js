@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('assert');
-const { plan, schedule, groupSchedule, dayState, restTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS, HABITS } = require('./plan.js');
+const { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS } = require('./plan.js');
 const t = (h, m = 0) => h * 60 + m;
 
 // Typical day: wake 7:00, 8 h in bed
@@ -38,42 +38,69 @@ p = plan(t(7), 8);
 assert.strictEqual(p.meal, t(20));                 // 3 h before 23:00
 assert.strictEqual(p.midday, t(13, 30));           // halfway from 7:00 to 20:00
 
-// The default plan has four moments. Optional habits do not displace the core anchors.
-assert.deepStrictEqual(groupSchedule(p).map(g => g.id), ['daylight', 'coffee', 'dim', 'bed']);
-assert.deepStrictEqual(groupSchedule(p, []).map(g => g.id), ['daylight', 'dim', 'bed']);
-const fullAgenda = groupSchedule(p, HABITS.map(h => h.key));
-assert.strictEqual(fullAgenda.length, 7);
-assert.deepStrictEqual(fullAgenda.find(g => g.time === t(20)).steps.map(s => s.key), ['meal', 'dim']);
+// All eight habits are always present, with simultaneous actions sharing one marker.
+const groups = groupSchedule(p);
+assert.strictEqual(groups.length, 7);
+assert.strictEqual(groups.reduce((n, g) => n + g.steps.length, 0), 8);
+assert.deepStrictEqual(groups.find(g => g.time === t(20)).steps.map(s => s.key), ['meal', 'dim']);
 assert.ok(schedule(plan(t(7), 8.5)).at(-1).text.startsWith('8.5 hours'));
 
-// Next-up uses the selected habits, groups ties, and describes the rest window honestly.
-assert.strictEqual(dayState(p, [], t(10)).next.id, 'dim');
-assert.strictEqual(dayState(p, ['coffee'], t(10)).next.id, 'coffee');
-assert.strictEqual(dayState(p, ['meal'], t(20)).next.steps.length, 2);
-assert.strictEqual(dayState(p, [], t(7)).until, 0);
-assert.strictEqual(dayState(p, [], t(23)).resting, true);
-assert.strictEqual(dayState(p, [], t(3)).resting, true);
-assert.strictEqual(dayState(p, [], t(6, 59)).until, 1);
-assert.strictEqual(dayState(p, [], t(7)).resting, false);
+// Next-up considers every habit. Bedtime itself is current; the following minute
+// starts the planned rest window and points to the next wake time.
+assert.strictEqual(dayState(p, t(8)).next.id, 'preworkout');
+assert.strictEqual(dayState(p, t(10)).next.id, 'midday');
+assert.strictEqual(dayState(p, t(20)).next.steps.length, 2);
+assert.strictEqual(dayState(p, t(7)).until, 0);
+assert.strictEqual(dayState(p, t(23)).resting, false);
+assert.strictEqual(dayState(p, t(23)).next.id, 'bed');
+assert.strictEqual(dayState(p, t(23, 1)).resting, true);
+assert.strictEqual(dayState(p, t(3)).resting, true);
+assert.strictEqual(dayState(p, t(6, 59)).until, 1);
+assert.strictEqual(dayState(p, t(7)).resting, false);
 const latePlan = plan(t(9, 30), 7);
-assert.strictEqual(dayState(latePlan, [], t(0, 30)).resting, false);
-assert.strictEqual(dayState(latePlan, [], t(0, 30)).next.id, 'bed');
-assert.strictEqual(dayState(latePlan, [], t(3)).resting, true);
-assert.strictEqual(dayState(plan(t(14), 8), [], t(4)).next.id, 'bed');
+assert.strictEqual(dayState(latePlan, t(0, 30)).resting, false);
+assert.strictEqual(dayState(latePlan, t(0, 30)).next.id, 'bedroom');
+assert.strictEqual(dayState(latePlan, t(3)).resting, true);
+assert.strictEqual(dayState(plan(t(14), 8), t(5, 45)).next.id, 'bed');
 
-// The evening graphic is proportional through midnight and ends at the next wake time.
-let timeline = restTimeline(p, t(23));
-assert.strictEqual(timeline.wind, 180);
-assert.strictEqual(timeline.rest, 480);
-assert.strictEqual(timeline.duration, 660);
-assert.strictEqual(timeline.nowAt, timeline.bedAt);
-assert.strictEqual(restTimeline(p, t(19, 59)).nowAt, null);
-assert.strictEqual(restTimeline(p, t(20)).nowAt, 0);
-assert.strictEqual(restTimeline(p, t(3)).nowAt, 420 / 660);
-assert.strictEqual(restTimeline(p, t(7)).nowAt, 1);
-assert.strictEqual(restTimeline(p, t(7, 1)).nowAt, null);
-assert.strictEqual(restTimeline(latePlan, t(1)).nowAt, 90 / 600);
-assert.strictEqual(restTimeline(plan(t(14), 8), t(11)).nowAt, 480 / 660);
+// Axis bounds never move with the clock: 7 AM -> 11 PM is always a 16-hour span.
+let timeline = dayTimeline(p, t(12));
+assert.strictEqual(timeline.duration, 960);
+assert.strictEqual(timeline.progress, 300 / 960);
+assert.strictEqual(timeline.steps.length, 8);
+assert.strictEqual(timeline.steps[0].at, 0);
+assert.strictEqual(timeline.steps.at(-1).at, 1);
+assert.strictEqual(dayTimeline(p, t(7)).progress, 0);
+assert.strictEqual(dayTimeline(p, t(23)).progress, 1);
+assert.strictEqual(dayTimeline(p, t(3)).progress, 1);
+assert.strictEqual(dayTimeline(p, t(3)).resting, true);
+assert.strictEqual(dayTimeline(p, t(6, 59)).progress, 1);
+assert.strictEqual(dayTimeline(p, t(7)).resting, false);
+assert.strictEqual(dayTimeline(latePlan, t(1)).progress, 930 / 1020);
+assert.strictEqual(dayTimeline(plan(t(14), 8), t(4)).progress, 840 / 960);
+assert.deepStrictEqual(layoutTimeline(dayTimeline(p, t(8)).steps, 343, 128),
+  layoutTimeline(dayTimeline(p, t(17)).steps, 343, 128));
+
+// Every card stays attached to its true anchor and inside the timeline. No cards
+// in a row overlap, including tied times and the 30-minute bedtime cluster.
+for (const width of [240, 273, 300, 343, 720, 992, 1440]) {
+  for (const wake of [0, t(7), t(14, 30)]) for (const hours of [7, 8, 9]) {
+    const model = dayTimeline(plan(wake, hours), 0);
+    const requested = Math.min(192, Math.max(128, Math.floor(width * .17)));
+    const layout = layoutTimeline(model.steps, width, requested);
+    assert.strictEqual(layout.cards.length, 8);
+    for (const card of layout.cards) {
+      assert.ok(card.left >= -0.001 && card.left + card.width <= width + 0.001);
+      assert.ok(card.anchor >= card.left - 0.001 && card.anchor <= card.left + card.width + 0.001);
+      for (const other of layout.cards) if (card.index < other.index && card.lane === other.lane) {
+        assert.ok(card.left + card.width + 12 <= other.left + 0.001, 'cards overlap');
+      }
+    }
+    const meal = layout.cards.find(c => c.key === 'meal'), dim = layout.cards.find(c => c.key === 'dim');
+    assert.strictEqual(meal.anchor, dim.anchor);
+    assert.notStrictEqual(meal.lane, dim.lane);
+  }
+}
 // Chart readouts use signed differences rather than a 24-hour jump at midnight.
 assert.strictEqual(wakeOffset(t(23, 50), t(0, 10)), -20);
 assert.strictEqual(wakeOffset(t(0, 10), t(23, 50)), 20);

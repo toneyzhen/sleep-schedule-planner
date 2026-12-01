@@ -36,29 +36,23 @@
       <p class="form-error" id="plan-error" role="status" hidden>Enter a wake time to update your plan.</p>
     </section>
     <div class="plan-toolbar" aria-label="Plan actions">
-      <button class="button button-quiet" id="open-customize" type="button" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 15h14M7 2v6m6 4v6"/></svg>Customize habits</button>
       <button class="button button-light" id="open-reminders" type="button" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 2v4m8-4v4M3 9h14"/></svg>Calendar reminders</button>
     </div>
     <p id="plan-status" class="plan-status" role="status"></p>
-
-    <section class="next-card" aria-labelledby="next-title"><div><p class="eyebrow" id="next-label">Up next</p><div class="next-heading"><h2 id="next-title"></h2><span id="next-time"></span></div><p id="next-description"></p></div><a id="next-link" href="#agenda">Details <span aria-hidden="true">↓</span></a></section>
-
-    <section class="evening-card" aria-labelledby="evening-title">
-      <div class="section-heading"><h2 id="evening-title">Wind down → rest</h2><span id="evening-clock" class="secondary"></span></div>
-      <p id="evening-duration" class="secondary"></p>
-      <div class="evening-graphic" id="evening-graphic" role="img" aria-label="Your wind-down and rest window">
-        <div class="evening-track"><span class="wind-band" id="wind-band"></span><span class="rest-band"></span></div>
-        <span class="bed-boundary" id="bed-boundary" aria-hidden="true"></span>
-        <span class="evening-now" id="evening-now" aria-hidden="true" hidden><span>Now</span></span>
+    <section class="timeline-section" id="timeline" aria-labelledby="timeline-title">
+      <div class="section-heading"><h2 id="timeline-title">Your day</h2><span class="secondary">8 habits</span></div>
+      <div class="timeline-summary"><p id="timeline-status"></p><button class="text-button" id="next-step" type="button" aria-haspopup="dialog"></button></div>
+      <p class="timeline-instructions" id="timeline-instructions">Select a card for guidance. The line runs from wake time to bedtime.</p>
+      <div class="day-timeline" id="day-timeline">
+        <div class="timeline-bounds"><div><span>Wake up</span><strong id="timeline-wake"></strong></div><div><span>Bedtime</span><strong id="timeline-bed"></strong></div></div>
+        <div class="timeline-track" id="timeline-track" role="progressbar" aria-label="Progress from wake time to bedtime" aria-valuemin="0" aria-valuemax="960" aria-valuenow="0">
+          <div class="timeline-progress" id="timeline-progress"></div>
+          <div id="timeline-dots" aria-hidden="true"></div>
+          <div class="timeline-now" id="timeline-now" aria-hidden="true"><span id="timeline-now-label"></span></div>
+        </div>
+        <svg class="timeline-connectors" id="timeline-connectors" aria-hidden="true"></svg>
+        <ol class="timeline-cards" id="timeline-cards" aria-label="Daily habits from waking to bedtime" aria-describedby="timeline-instructions"></ol>
       </div>
-      <div class="evening-stages" id="evening-stages" aria-label="Inspect a stage"></div>
-      <p class="evening-action" id="evening-action"></p>
-    </section>
-
-    <section class="agenda-section" id="agenda" aria-labelledby="agenda-title">
-      <div class="section-heading"><h2 id="agenda-title">Daily schedule</h2><span class="secondary" id="step-count"></span></div>
-      <div class="schedule-key"><span>Expand a step for guidance.</span><button class="text-button" id="schedule-reminders" type="button">Edit calendar choices</button></div>
-      <p class="calendar-note" id="calendar-note"></p><div id="schedule"></div>
     </section>
     <details class="science-note"><summary>Timing assumptions & sources <span class="chevron" aria-hidden="true"></span></summary><div class="disclosure-body"><p>This plan uses your wake time and time in bed. It does not measure your sleep needs. Caffeine cutoffs are estimates; the outdoor break and bedroom preparation have flexible times.</p><p>Each step includes its assumptions and source. If you drink alcohol, finish well before bed and keep it light. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Read the alcohol guidance ↗</a></p></div></details>
     <a class="journal-invite" href="#journal"><span>Log last night</span><span aria-hidden="true">→</span></a>
@@ -93,12 +87,9 @@
   <footer><a href="https://toneyzhen.github.io/health-optimizer/">Health Optimizer ↗</a><p>General information, not medical advice. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Guidance & sources ↗</a> If poor sleep lasts for months, talk to a clinician.</p></footer>
 </main>
 
-<dialog id="customize-dialog" aria-labelledby="customize-title" aria-describedby="customize-description" class="customize-dialog">
-  <div class="dialog-heading"><h2 id="customize-title">Optional habits</h2><button class="icon-button" type="button" id="close-customize" aria-label="Close customization">×</button></div>
-  <p id="customize-description">Choose what appears in your schedule. Calendar reminders are selected separately.</p>
-  <div class="dialog-scroll"><fieldset class="habit-options"><legend class="sr-only">Show these habits in my plan</legend><div id="habit-options"></div></fieldset>
-  <details class="schedule-preview"><summary>Full schedule preview <span id="preview-count"></span></summary><ol id="customize-preview"></ol></details></div>
-  <div class="customize-footer"><p id="customize-status" role="status"></p><button class="button button-light" type="button" id="done-customize">Done</button></div>
+<dialog id="step-dialog" aria-labelledby="step-dialog-title">
+  <div class="dialog-heading"><h2 id="step-dialog-title"></h2><button class="icon-button" type="button" id="close-step" aria-label="Close step details">×</button></div>
+  <div id="step-details"></div>
 </dialog>
 <dialog id="reminder-dialog" aria-labelledby="reminder-dialog-title" aria-describedby="reminder-description">
   <div class="dialog-heading"><h2 id="reminder-dialog-title">Calendar reminders</h2><button class="icon-button" type="button" id="close-reminders" aria-label="Close reminders">×</button></div>

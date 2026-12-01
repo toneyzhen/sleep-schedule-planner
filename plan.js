@@ -10,14 +10,6 @@ const MEAL_HOURS = 3;          // last meal 2-3 h before bed (Katz 2022, Chung 2
 const MIN_SLEEP_HOURS = 7;     // adults need 7+ h of actual sleep (Watson 2015)
 const BED_OPTIONS = [7, 7.5, 8, 8.5, 9]; // hours in bed
 const READY_MIN = 30;          // not research: "get the bedroom ready" comes this long before bed
-const CORE_KEYS = ['daylight', 'dim', 'bed'];
-const HABITS = [
-  { key: 'coffee', title: 'Coffee', text: 'A cutoff for your usual cup', selected: true },
-  { key: 'preworkout', title: 'High-dose caffeine', text: 'Pre-workout or a strong energy drink' },
-  { key: 'meal', title: 'An earlier last meal', text: 'A little space before bed' },
-  { key: 'midday', title: 'Another outdoor break', text: 'A flexible daylight nudge' },
-  { key: 'bedroom', title: 'Bedroom preparation', text: 'A flexible step before bed' },
-];
 // With at most 9 h in bed, every cutoff lands after waking (13.2 + 9 < 24), so no "before you wake" case.
 
 const wrap = m => ((m % DAY) + DAY) % DAY;
@@ -103,10 +95,9 @@ function logStats(log, targetWake) {
   };
 }
 
-// Agenda rows are grouped by time, not spaced as a pretend time scale.
-function groupSchedule(p, habitKeys = HABITS.filter(h => h.selected).map(h => h.key)) {
-  const enabled = new Set([...CORE_KEYS, ...habitKeys]);
-  return schedule(p).filter(s => enabled.has(s.key)).reduce((groups, step) => {
+// Simultaneous steps share a time marker; every habit always remains in the plan.
+function groupSchedule(p) {
+  return schedule(p).reduce((groups, step) => {
     const previous = groups[groups.length - 1];
     if (previous && previous.time === step.time) {
       previous.steps.push(step);
@@ -118,20 +109,41 @@ function groupSchedule(p, habitKeys = HABITS.filter(h => h.selected).map(h => h.
 
 // Local clock minutes, including schedules that cross midnight. "Resting" describes
 // the planned window, never a claim that the person is actually asleep.
-function dayState(p, habitKeys, now) {
-  const groups = groupSchedule(p, habitKeys);
+function dayState(p, now) {
+  const groups = groupSchedule(p);
   const elapsed = wrap(now - p.wake);
-  const resting = elapsed >= wrap(p.bed - p.wake);
+  const resting = elapsed > wrap(p.bed - p.wake);
   const next = resting ? groups[0] : groups.find(g => wrap(g.time - p.wake) >= elapsed);
   return { groups, elapsed, resting, next, until: wrap(next.time - now) };
 }
 
-// A continuous window from dimming the lights to the following wake time.
-// Fractions use clock minutes, including plans that cross midnight.
-function restTimeline(p, now) {
-  const wind = wrap(p.bed - p.dim), rest = wrap(p.wake - p.bed);
-  const duration = wind + rest, elapsed = wrap(now - p.dim);
-  return { wind, rest, duration, bedAt: wind / duration, nowAt: elapsed <= duration ? elapsed / duration : null };
+// The horizontal axis is always wake -> bed. Outside that window, progress stays
+// at bedtime until the next wake time; the UI labels this as the rest window.
+function dayTimeline(p, now) {
+  const duration = wrap(p.bed - p.wake), elapsed = wrap(now - p.wake);
+  return {
+    duration, elapsed, progress: Math.min(1, elapsed / duration), resting: elapsed > duration,
+    steps: schedule(p).map(s => ({ ...s, at: wrap(s.time - p.wake) / duration })),
+  };
+}
+
+// Pack right-to-left so late, closely spaced steps can use earlier free space.
+// Cards always contain their exact time anchor, stay inside the axis, and never
+// collide. Relabel rows by their earliest step for a chronological reading order.
+function layoutTimeline(steps, width, requestedWidth = 168, gap = 12) {
+  const cardWidth = Math.min(width, requestedWidth), starts = [], cards = [];
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const step = steps[i], anchor = step.at * width;
+    const minimum = Math.max(0, anchor - cardWidth), maximum = Math.min(anchor, width - cardWidth);
+    let lane = starts.findIndex(start => Math.min(maximum, start - gap - cardWidth) >= minimum - 0.001);
+    if (lane < 0) { lane = starts.length; starts.push(width + gap); }
+    const left = Math.max(minimum, Math.min(maximum, starts[lane] - gap - cardWidth));
+    starts[lane] = left;
+    cards.push({ key: step.key, index: i, anchor, left, lane, width: cardWidth });
+  }
+  const lanes = [...starts.keys()].sort((a, b) => Math.min(...cards.filter(c => c.lane === a).map(c => c.index))
+    - Math.min(...cards.filter(c => c.lane === b).map(c => c.index)));
+  return { lanes: lanes.length, cards: cards.sort((a, b) => a.index - b.index).map(c => ({ ...c, lane: lanes.indexOf(c.lane) })) };
 }
 
 const wakeOffset = (wake, target) => wrap(wake - target + DAY / 2) - DAY / 2;
@@ -175,4 +187,4 @@ function toICS(p, startDate, now = new Date(), selectedKeys = schedule(p).map(s 
   return lines.map(fold).join('\r\n') + '\r\n'; // the iCalendar format requires CRLF line endings
 }
 
-if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, restTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS, BED_OPTIONS, HABITS, CORE_KEYS };
+if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS, BED_OPTIONS };
