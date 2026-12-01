@@ -43,9 +43,6 @@ main { max-width: 1040px; padding: 0 24px 28px; margin: auto; }
 #today-label { font-size: 14px; color: var(--muted); text-align: right; }
 .secondary { font-size: 14px; color: var(--muted); }
 .sleep-card { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px 36px; padding: 24px 28px; border: 1px solid #63738677; border-radius: 18px; background: linear-gradient(115deg, #26343f, #202d3a 65%, #292e40); }
-.window-heading { grid-column: 1/-1; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-.window-heading h2, #window-duration { font-size: 14px; color: #cbd2da; }
-#window-duration { padding: 3px 10px; background: #c6c2df10; border: 1px solid #c6c2df33; border-radius: 20px; white-space: nowrap; }
 .sleep-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; }
 .time-label { font-size: 14px; color: #ced4dc; display: block; margin-bottom: 4px; }
 .hero-time { font: 400 clamp(36px, 4.7vw, 52px)/1.15 var(--serif); letter-spacing: -.045em; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
@@ -196,7 +193,6 @@ dialog > p { font-size: 14px; color: var(--muted); }
   .page-heading { padding: 23px 0 18px; }
   #today-label { display: none; }
   .sleep-card { padding: 18px; border-radius: 15px; }
-  .window-heading h2, #window-duration { font-size: 13px; }
   .sleep-times { gap: 10px; margin: 6px 0; }
   .hero-time { font-size: clamp(30px,9.5vw,44px); }
   .hero-time small { font-size: 13px; }

@@ -138,7 +138,7 @@ function updateNow(p) {
   $('timeline-now-label').style.left = `${Math.max(0, Math.min(width - labelWidth, model.progress * width - labelWidth / 2)) - model.progress * width}px`;
   $('timeline-status').textContent = state.resting
     ? `Now ${fmt(now)} · Planned rest window. The waking day ends at ${fmt(p.bed)}.`
-    : `Now ${fmt(now)} · ${dur(model.duration)} from waking to bedtime`;
+    : `Now ${fmt(now)}`;
   const nextLabel = state.resting ? 'Next wake' : state.until ? 'Up next' : 'Now';
   $('next-step').textContent = `${nextLabel}: ${state.next.steps.map(s => CARD_TITLES[s.key]).join(' + ')} · ${fmt(state.next.time)}${state.until ? ` (in ${dur(state.until)})` : ''}`;
   const progress = $('timeline-track');
@@ -165,12 +165,10 @@ function render() {
   if (p) {
     writeJSON('sleep-plan', { wake: $('wake').value, inbed: $('inbed').value });
     $('bed-time').innerHTML = timeHTML(p.bed); $('wake-time').innerHTML = timeHTML(p.wake);
-    $('window-duration').textContent = dur(p.hours * 60) + ' in bed';
     renderTimeline(p);
   } else {
     $('bed-time').textContent = $('wake-time').textContent = '—';
     $('bed-date').textContent = $('wake-date').textContent = '';
-    $('window-duration').textContent = 'Set wake time';
     timelineSteps = []; $('timeline-cards').innerHTML = '';
   }
   renderJournal(p);
