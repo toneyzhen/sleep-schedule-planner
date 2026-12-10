@@ -23,7 +23,7 @@ const hasSavedPlan = savedPlan && typeof savedPlan.wake === 'string'
   && /^([01]\d|2[0-3]):[0-5]\d$/.test(savedPlan.wake) && BED_OPTIONS.includes(Number(savedPlan.inbed));
 if (hasSavedPlan) { $('wake').value = savedPlan.wake; $('inbed').value = savedPlan.inbed; }
 $('sleep-settings').open = !hasSavedPlan;
-$('settings-label').textContent = hasSavedPlan ? 'Edit sleep times' : 'Set your sleep times';
+$('settings-label').textContent = hasSavedPlan ? 'Edit times' : 'Set times';
 
 function current() {
   const wake = minutesOf($('wake')), hours = Number($('inbed').value);
@@ -43,47 +43,62 @@ function windowDates(p) {
   if (clockNow() < p.wake) d.setDate(d.getDate() - 1);
   const bed = new Date(d); bed.setMinutes(bed.getMinutes() + wrap(p.bed - p.wake));
   const wake = new Date(d); wake.setDate(wake.getDate() + 1);
-  $('bed-date').textContent = dateText(today(bed)); $('wake-date').textContent = dateText(today(wake));
+  const relativeDate = date => {
+    const iso = today(date), currentDate = new Date();
+    if (iso === today()) return date === bed && date.getHours() >= 18 ? 'Tonight' : 'Today';
+    currentDate.setDate(currentDate.getDate() + 1);
+    if (iso === today(currentDate)) return 'Tomorrow';
+    currentDate.setDate(currentDate.getDate() - 2);
+    if (iso === today(currentDate)) return date === bed && date.getHours() >= 18 ? 'Last night' : 'Yesterday';
+    return dateText(iso);
+  };
+  for (const [id, date] of [['bed-date', bed], ['wake-date', wake]]) {
+    $(id).textContent = relativeDate(date);
+    $(id).title = dateText(today(date), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
 }
 let timelineSteps = [], lastTimelineWidth = 0;
-const CARD_HEIGHT = 80, CARD_ROW_GAP = 10, CARDS_TOP = 116, TRACK_Y = 82;
 const CARD_TITLES = {
-  daylight: 'Wake & daylight', preworkout: 'High-dose caffeine', midday: 'Outdoor break',
-  coffee: 'Last coffee', meal: 'Last meal', dim: 'Dim lights', bedroom: 'Bedroom ready', bed: 'Bedtime',
+  daylight: 'Wake & find daylight', preworkout: 'Stop high-dose caffeine', midday: 'Step outside',
+  coffee: 'Finish coffee', meal: 'Finish your meal', dim: 'Dim the lights', bedroom: 'Prepare your bedroom', bed: 'Head to bed',
 };
 
 function layoutDayCards() {
-  const p = current(), host = $('day-timeline'), width = host.clientWidth;
+  const p = current(), width = $('timeline-rail').clientWidth;
   if (!p || !width || !timelineSteps.length) return;
   lastTimelineWidth = width;
-  const cardWidth = Math.min(144, Math.max(112, Math.floor(width * .145)));
-  const layout = layoutTimeline(timelineSteps, width, cardWidth, 10);
-  const height = CARDS_TOP + layout.lanes * (CARD_HEIGHT + CARD_ROW_GAP) - CARD_ROW_GAP;
-  host.style.height = `${height}px`;
-  $('timeline-connectors').setAttribute('viewBox', `0 0 ${width} ${height}`);
-  $('timeline-connectors').innerHTML = layout.cards.map(c => {
-    const row = $('moment-' + c.key), top = CARDS_TOP + c.lane * (CARD_HEIGHT + CARD_ROW_GAP);
-    Object.assign(row.style, { left: `${c.left}px`, top: `${top}px`, width: `${c.width}px`, height: `${CARD_HEIGHT}px` });
-    row.style.setProperty('--pin', `${c.anchor - c.left}px`);
-    return `<path data-connector="${c.key}" d="M ${c.anchor} ${TRACK_Y + 6} V ${top}"/>`;
-  }).join('');
+  const duration = wrap(p.bed - p.wake);
+  const markers = groupSchedule(p).map(g => ({
+    id: g.id, at: wrap(g.time - p.wake) / duration,
+    label: g.steps.map(s => timelineSteps.findIndex(step => step.key === s.key) + 1).join('+'),
+  }));
+  const layout = layoutTimelineMarkers(markers, width);
+  $('timeline-connectors').setAttribute('viewBox', `0 0 ${width} 128`);
+  $('timeline-connectors').innerHTML = layout.map(m => `<path data-connector="${m.id}" d="M ${m.anchor} 72 V 80 L ${m.left + m.width / 2} 94"/>`).join('');
+  $('timeline-markers').innerHTML = layout.map(m => `<span class="timeline-marker" data-marker="${m.id}" style="left:${m.left}px;width:${m.width}px">${m.label}</span>`).join('');
   updateNow(p);
+  highlightStep(document.activeElement.dataset.step);
 }
 function renderTimeline(p) {
   const model = dayTimeline(p, clockNow());
   timelineSteps = model.steps;
   $('timeline-wake').textContent = fmt(p.wake);
   $('timeline-bed').textContent = fmt(p.bed);
-  $('timeline-cards').innerHTML = timelineSteps.map(s => `<li class="timeline-item" id="moment-${s.key}" data-key="${s.key}" data-phase="${s.phase}">
+  $('timeline-cards').innerHTML = timelineSteps.map((s, index) => `<li class="timeline-item" id="moment-${s.key}" data-key="${s.key}" data-phase="${s.phase}">
     <button class="timeline-card" type="button" data-step="${s.key}" aria-haspopup="dialog" aria-label="${esc(s.title)}, ${s.prefix}${esc(fmt(s.time))}. View guidance">
-      <span class="card-time">${s.kind === 'Flexible' ? '~ ' : s.prefix}${esc(fmt(s.time))}</span>
-      <strong class="card-title">${CARD_TITLES[s.key]}</strong><span class="card-state"></span>
+      <span class="card-number" aria-hidden="true">${index + 1}</span><span class="card-copy"><span class="card-time">${s.kind === 'Flexible' ? '~ ' : s.prefix}${esc(fmt(s.time))}</span>
+      <strong class="card-title">${CARD_TITLES[s.key]}</strong></span><span class="card-arrow" aria-hidden="true">&#8594;</span>
     </button></li>`).join('');
-  $('timeline-dots').innerHTML = groupSchedule(p).map(g => `<span class="timeline-dot" data-dot-time="${g.time}" style="left:${wrap(g.time - p.wake) / model.duration * 100}%">${g.steps.length > 1 ? `<span>${g.steps.length}</span>` : ''}</span>`).join('');
+  $('timeline-dots').innerHTML = groupSchedule(p).map(g => `<span class="timeline-dot" data-dot-time="${g.time}" style="left:${wrap(g.time - p.wake) / model.duration * 100}%"></span>`).join('');
   layoutDayCards();
 }
 function highlightStep(key) {
-  for (const path of $('timeline-connectors').querySelectorAll('path')) path.classList.toggle('is-focused', path.dataset.connector === key);
+  const p = current();
+  const group = p ? groupSchedule(p).find(g => g.steps.some(s => s.key === key)) : null;
+  const markerKey = group?.id;
+  for (const path of $('timeline-connectors').children) path.classList.toggle('is-focused', path.dataset.connector === markerKey);
+  for (const marker of $('timeline-markers').children) marker.classList.toggle('is-focused', marker.dataset.marker === markerKey);
+  for (const dot of $('timeline-dots').children) dot.classList.toggle('is-focused', !!group && Number(dot.dataset.dotTime) === group.time);
   for (const row of $('timeline-cards').children) row.classList.toggle('is-focused', row.dataset.key === key);
 }
 function openStep(keys) {
@@ -91,8 +106,8 @@ function openStep(keys) {
   const selected = schedule(p).filter(s => keys.includes(s.key)); if (!selected.length) return;
   $('step-dialog-title').textContent = selected.length === 1 ? selected[0].title : `At ${fmt(selected[0].time)} · ${selected.length} steps`;
   $('step-details').innerHTML = selected.map(s => `<section class="step-detail">${selected.length > 1 ? `<h3>${esc(s.title)}</h3>` : ''}
-    <p class="step-meta">${s.prefix}${esc(fmt(s.time))} · ${s.kind === 'Flexible' ? 'Flexible time' : s.kind}</p>
-    <p>${esc(s.text)}</p><p class="basis">${esc(s.basis)}</p>
+    <p class="step-meta">${s.prefix}${esc(fmt(s.time))} · ${s.kind === 'Flexible' ? 'Flexible time' : s.kind === 'Estimate' ? 'Estimated cutoff' : s.kind === 'Anchor' ? 'Your schedule' : 'Evening guidance'}</p>
+    <p class="step-instruction">${esc(s.text)}</p><details class="timing-note"><summary>About this timing<span class="chevron" aria-hidden="true"></span></summary><p class="basis">${esc(s.basis)}</p></details>
     <a class="source-link" href="${RESEARCH}${s.anchor}" target="_blank" rel="noopener">Guidance & source ↗<span class="sr-only"> (opens in a new tab)</span></a></section>`).join('');
   $('step-dialog').showModal();
 }
@@ -125,10 +140,12 @@ $('timeline-cards').addEventListener('pointerover', e => {
 $('timeline-cards').addEventListener('pointerleave', () => highlightStep(document.activeElement.dataset.step));
 $('timeline-cards').addEventListener('keydown', e => {
   const card = e.target.closest('[data-step]');
-  if (!card || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  if (!card || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
   e.preventDefault();
   const cards = [...$('timeline-cards').querySelectorAll('button')], index = cards.indexOf(card);
-  const next = e.key === 'Home' ? 0 : e.key === 'End' ? cards.length - 1 : Math.max(0, Math.min(cards.length - 1, index + (e.key === 'ArrowRight' ? 1 : -1)));
+  const columns = getComputedStyle($('timeline-cards')).gridTemplateColumns.split(' ').length;
+  const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[e.key];
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? cards.length - 1 : Math.max(0, Math.min(cards.length - 1, index + delta));
   cards[next].focus();
 });
 $('next-step').addEventListener('click', () => {
@@ -141,18 +158,23 @@ function updateNow(p) {
   windowDates(p);
   const percentage = model.progress * 100;
   $('timeline-progress').style.width = $('timeline-now').style.left = `${percentage}%`;
-  $('timeline-now-label').textContent = state.resting ? 'After bedtime' : `Now ${fmt(now)}`;
+  $('timeline-now-label').textContent = state.resting ? `Rest window ${fmt(now)}` : `Now ${fmt(now)}`;
   const labelWidth = $('timeline-now-label').offsetWidth || 120;
   $('timeline-now-label').style.left = `${Math.max(0, Math.min(width - labelWidth, model.progress * width - labelWidth / 2)) - model.progress * width}px`;
   $('timeline-status').textContent = state.resting
     ? `Now ${fmt(now)} · Planned rest window. The waking day ends at ${fmt(p.bed)}.`
     : `Now ${fmt(now)}`;
-  const nextLabel = state.resting ? 'Next wake' : state.until ? 'Up next' : 'Now';
-  $('next-step').textContent = `${nextLabel}: ${state.next.steps.map(s => CARD_TITLES[s.key]).join(' + ')} · ${fmt(state.next.time)}${state.until ? ` (in ${dur(state.until)})` : ''}`;
+  $('next-label').textContent = state.resting ? 'Planned rest / Next wake' : state.until ? 'Up next' : 'Now';
+  $('next-title').textContent = state.next.steps.length > 1
+    ? 'Finish your meal & dim the lights' : CARD_TITLES[state.next.steps[0].key];
+  $('next-time').textContent = fmt(state.next.time);
+  $('next-countdown').textContent = state.until ? `in ${dur(state.until)}` : 'Right now';
+  const nextDescription = `${$('next-label').textContent}. ${$('next-title').textContent}, ${$('next-time').textContent}, ${$('next-countdown').textContent}.`;
+  $('next-step').setAttribute('aria-label', `${nextDescription} View guidance`);
   const progress = $('timeline-track');
   progress.setAttribute('aria-valuemax', model.duration);
   progress.setAttribute('aria-valuenow', Math.min(model.duration, model.elapsed));
-  progress.setAttribute('aria-valuetext', `${$('timeline-status').textContent} ${$('next-step').textContent}`);
+  progress.setAttribute('aria-valuetext', `${$('timeline-status').textContent}. ${nextDescription}`);
   const nextKeys = new Set(state.next.steps.map(s => s.key));
   for (const row of $('timeline-cards').children) {
     const s = timelineSteps.find(s => s.key === row.dataset.key), next = nextKeys.has(s.key);
@@ -160,10 +182,10 @@ function updateNow(p) {
     row.classList.toggle('is-past', !next && (state.resting || wrap(s.time - p.wake) < state.elapsed));
     const card = row.querySelector('button');
     if (next) card.setAttribute('aria-current', 'step'); else card.removeAttribute('aria-current');
-    row.querySelector('.card-state').textContent = next ? (state.resting ? 'Next wake' : state.until ? 'Up next' : 'Now') : '';
   }
   for (const dot of $('timeline-dots').children) dot.classList.toggle('is-next', Number(dot.dataset.dotTime) === state.next.time);
-  for (const line of $('timeline-connectors').children) line.classList.toggle('is-next', nextKeys.has(line.dataset.connector));
+  for (const line of $('timeline-connectors').children) line.classList.toggle('is-next', line.dataset.connector === state.next.id);
+  for (const marker of $('timeline-markers').children) marker.classList.toggle('is-next', marker.dataset.marker === state.next.id);
 }
 function render() {
   const p = current();
@@ -176,6 +198,7 @@ function render() {
   } else {
     $('bed-time').textContent = $('wake-time').textContent = '—';
     $('bed-date').textContent = $('wake-date').textContent = '';
+    $('bed-date').removeAttribute('title'); $('wake-date').removeAttribute('title');
     timelineSteps = []; $('timeline-cards').innerHTML = '';
   }
 }
@@ -211,5 +234,6 @@ new ResizeObserver(() => {
 }).observe($('day-timeline'));
 setInterval(tick, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-$('page-title').innerHTML = hasSavedPlan ? 'Daily plan' : 'Make room for <em>rest.</em>';
+document.body.classList.toggle('returning', !!hasSavedPlan);
+$('page-title').innerHTML = hasSavedPlan ? 'Your daily <em>rhythm.</em>' : 'Make room for <em>rest.</em>';
 renderDate(); render(); navigate();

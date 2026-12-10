@@ -36,25 +36,25 @@ function schedule(p) {
     { key: 'daylight', time: p.wake, prefix: '', anchor: 'regularity', title: 'Wake up & find daylight', phase: 'start', kind: 'Anchor',
       basis: 'Your chosen wake time is the anchor for this daily plan.',
       text: 'Keep a steady wake time, weekends included. Get outside in daylight soon after waking, when daylight is available.' },
-    { key: 'preworkout', time: p.preworkout, prefix: 'by ', anchor: 'caffeine', title: 'Last high-dose caffeine', phase: 'start', kind: 'Estimate',
+    { key: 'preworkout', time: p.preworkout, prefix: 'by ', anchor: 'caffeine', title: 'Stop high-dose caffeine', phase: 'start', kind: 'Estimate',
       basis: 'An average cutoff of 13.2 hours before bed, rounded earlier to 5 minutes. Individual responses vary.',
-      text: 'For a pre-workout drink (about 217 mg of caffeine) or anything as strong. This suggested cutoff is an estimate, not an exact deadline for everyone.' },
+      text: 'Finish pre-workout drinks (about 217 mg of caffeine) or anything as strong by this time. Stop earlier if caffeine affects your sleep.' },
     { key: 'midday', time: p.midday, prefix: 'around ', anchor: 'daylight', title: 'Step outside again', phase: 'day', kind: 'Flexible',
       basis: 'Placed halfway between waking and dimming the lights for convenience. This exact time is not a research finding.',
-      text: 'Keep your days bright, with daylight as the first choice. Move this outdoor break to a time that works for you.' },
-    { key: 'coffee', time: p.coffee, prefix: 'by ', anchor: 'caffeine', title: 'Your last coffee', phase: 'day', kind: 'Estimate',
+      text: 'Take another daylight break outside. Choose a time that works for your day.' },
+    { key: 'coffee', time: p.coffee, prefix: 'by ', anchor: 'caffeine', title: 'Finish your coffee', phase: 'day', kind: 'Estimate',
       basis: 'An average cutoff of 8.8 hours before bed, rounded earlier to 5 minutes. It is a starting point, not a personalized caffeine measurement.',
-      text: 'Finish a typical cup (about 107 mg of caffeine) about 9 hours before bed. This is an average: if caffeine keeps you up, stop earlier.' },
+      text: 'Finish your last typical cup (about 107 mg of caffeine) by this time. Stop earlier if caffeine keeps you up.' },
     { key: 'meal', time: p.meal, prefix: 'by ', anchor: 'meals', title: 'Finish your last meal', phase: 'evening', kind: 'Guidance',
       basis: 'This plan uses the earlier end of the 2 to 3 hour window: 3 hours before bed.',
-      text: 'Finish eating 2 to 3 hours before bed. Eating later is linked to waking up more in the night, and to acid reflux.' },
+      text: 'Finish your last meal before the evening wind-down. Eating later is linked to waking more in the night and to acid reflux.' },
     { key: 'dim', time: p.dim, prefix: 'from ', anchor: 'light', title: 'Dim the lights', phase: 'evening', kind: 'Guidance',
       basis: 'The light guidance starts 3 hours before your planned bedtime.',
-      text: 'Switch to dim, warm lamps and turn screen brightness down for the last 3 hours.' },
-    { key: 'bedroom', time: p.ready, prefix: 'around ', anchor: 'room', title: 'Make your room restful', phase: 'evening', kind: 'Flexible',
+      text: 'Switch to dim, warm lamps and turn screen brightness down until bedtime.' },
+    { key: 'bedroom', time: p.ready, prefix: 'around ', anchor: 'room', title: 'Prepare your bedroom', phase: 'evening', kind: 'Flexible',
       basis: 'Placed 30 minutes before bed as a practical reminder. This exact timing is a product choice.',
       text: 'Keep it from getting hot, with bedding that keeps you comfortably warm. Make it dark and quiet too.' },
-    { key: 'bed', time: p.bed, prefix: '', anchor: 'duration', title: 'Bedtime', phase: 'evening', kind: 'Anchor',
+    { key: 'bed', time: p.bed, prefix: '', anchor: 'duration', title: 'Head to bed', phase: 'evening', kind: 'Anchor',
       basis: 'Calculated from your chosen wake time and time in bed. Time in bed is not the same as time asleep.',
       text: `${p.hours} hours set aside before your wake time. Allow time to fall asleep; this is a planned window, not a measure of actual sleep.` },
   ].sort((a, b) => wrap(a.time - p.wake) - wrap(b.time - p.wake));
@@ -92,23 +92,24 @@ function dayTimeline(p, now) {
   };
 }
 
-// Pack right-to-left so late, closely spaced steps can use earlier free space.
-// Cards always contain their exact time anchor, stay inside the axis, and never
-// collide. Relabel rows by their earliest step for a chronological reading order.
-function layoutTimeline(steps, width, requestedWidth = 168, gap = 12) {
-  const cardWidth = Math.min(width, requestedWidth), starts = [], cards = [];
-  for (let i = steps.length - 1; i >= 0; i--) {
-    const step = steps[i], anchor = step.at * width;
-    const minimum = Math.max(0, anchor - cardWidth), maximum = Math.min(anchor, width - cardWidth);
-    let lane = starts.findIndex(start => Math.min(maximum, start - gap - cardWidth) >= minimum - 0.001);
-    if (lane < 0) { lane = starts.length; starts.push(width + gap); }
-    const left = Math.max(minimum, Math.min(maximum, starts[lane] - gap - cardWidth));
-    starts[lane] = left;
-    cards.push({ key: step.key, index: i, anchor, left, lane, width: cardWidth });
+// Keep marker labels in time order, with short leaders to their exact axis anchors.
+// Two passes separate nearby labels without moving the proportional time markers.
+function layoutTimelineMarkers(markers, width, gap = 6) {
+  if (!markers.length || width <= 0) return [];
+  const spacing = Math.min(gap, width / (markers.length * 4));
+  const sizes = markers.map(m => m.label.length > 1 ? 34 : 24);
+  const scale = Math.min(1, (width - spacing * (markers.length - 1)) / sizes.reduce((a, b) => a + b, 0));
+  const placed = markers.map((marker, i) => {
+    const size = sizes[i] * scale, anchor = marker.at * width;
+    return { ...marker, anchor, width: size, left: Math.max(0, Math.min(width - size, anchor - size / 2)) };
+  });
+  for (let i = placed.length - 2; i >= 0; i--) {
+    placed[i].left = Math.min(placed[i].left, placed[i + 1].left - spacing - placed[i].width);
   }
-  const lanes = [...starts.keys()].sort((a, b) => Math.min(...cards.filter(c => c.lane === a).map(c => c.index))
-    - Math.min(...cards.filter(c => c.lane === b).map(c => c.index)));
-  return { lanes: lanes.length, cards: cards.sort((a, b) => a.index - b.index).map(c => ({ ...c, lane: lanes.indexOf(c.lane) })) };
+  for (let i = 0; i < placed.length; i++) {
+    placed[i].left = Math.max(placed[i].left, i ? placed[i - 1].left + placed[i - 1].width + spacing : 0);
+  }
+  return placed;
 }
 
-if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimeline, BED_OPTIONS };
+if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers, BED_OPTIONS };

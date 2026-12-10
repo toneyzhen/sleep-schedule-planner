@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('assert');
-const { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimeline } = require('./plan.js');
+const { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers } = require('./plan.js');
 const t = (h, m = 0) => h * 60 + m;
 
 // Typical day: wake 7:00, 8 h in bed
@@ -78,28 +78,29 @@ assert.strictEqual(dayTimeline(p, t(6, 59)).progress, 1);
 assert.strictEqual(dayTimeline(p, t(7)).resting, false);
 assert.strictEqual(dayTimeline(latePlan, t(1)).progress, 930 / 1020);
 assert.strictEqual(dayTimeline(plan(t(14), 8), t(4)).progress, 840 / 960);
-assert.deepStrictEqual(layoutTimeline(dayTimeline(p, t(8)).steps, 343, 128),
-  layoutTimeline(dayTimeline(p, t(17)).steps, 343, 128));
-
-// Every card stays attached to its true anchor and inside the timeline. No cards
-// in a row overlap, including tied times and the 30-minute bedtime cluster.
-for (const width of [240, 273, 300, 343, 720, 992, 1440]) {
-  for (const wake of [0, t(7), t(14, 30)]) for (const hours of [7, 8, 9]) {
+// Numbered labels stay chronological, readable, and inside the fixed axis even
+// when exact event times cluster or two actions share a marker.
+for (const width of [160, 240, 273, 343, 720, 992, 1440]) {
+  for (const wake of [0, t(7), t(14, 30)]) for (const hours of [7, 7.5, 8, 8.5, 9]) {
     const model = dayTimeline(plan(wake, hours), 0);
-    const requested = Math.min(144, Math.max(112, Math.floor(width * .145)));
-    const layout = layoutTimeline(model.steps, width, requested, 10);
-    assert.strictEqual(layout.cards.length, 8);
-    for (const card of layout.cards) {
-      assert.ok(card.left >= -0.001 && card.left + card.width <= width + 0.001);
-      assert.ok(card.anchor >= card.left - 0.001 && card.anchor <= card.left + card.width + 0.001);
-      for (const other of layout.cards) if (card.index < other.index && card.lane === other.lane) {
-        assert.ok(card.left + card.width + 10 <= other.left + 0.001, 'cards overlap');
-      }
-    }
-    const meal = layout.cards.find(c => c.key === 'meal'), dim = layout.cards.find(c => c.key === 'dim');
-    assert.strictEqual(meal.anchor, dim.anchor);
-    assert.notStrictEqual(meal.lane, dim.lane);
+    const markers = groupSchedule(plan(wake, hours)).map(g => ({
+      id: g.id, at: model.steps.find(s => s.key === g.id).at,
+      label: g.steps.map(s => model.steps.findIndex(step => step.key === s.key) + 1).join('+'),
+    }));
+    const layout = layoutTimelineMarkers(markers, width);
+    assert.strictEqual(layout.length, 7);
+    assert.deepStrictEqual(layout.map(m => m.id), markers.map(m => m.id));
+    layout.forEach((marker, i) => {
+      assert.ok(marker.left >= -0.001 && marker.left + marker.width <= width + 0.001);
+      assert.strictEqual(marker.anchor, markers[i].at * width);
+      if (i) assert.ok(layout[i - 1].left + layout[i - 1].width < marker.left, 'marker labels overlap');
+    });
+    assert.strictEqual(layout[0].anchor, 0);
+    assert.strictEqual(layout.at(-1).anchor, width);
+    assert.strictEqual(layout.find(m => m.id === 'meal').label, '5+6');
   }
 }
+assert.deepStrictEqual(layoutTimelineMarkers([], 343), []);
+assert.deepStrictEqual(layoutTimelineMarkers([{ at: 0, label: '1' }], 0), []);
 
 console.log('all tests passed');

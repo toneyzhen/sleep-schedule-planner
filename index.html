@@ -33,23 +33,30 @@
       </details>
       <p class="form-error" id="plan-error" role="status" hidden>Enter a wake time to update your plan.</p>
     </section>
-    <p id="plan-status" class="plan-status" role="status"></p>
+    <p id="plan-status" class="sr-only" role="status"></p>
     <section class="timeline-section" id="timeline" aria-labelledby="timeline-title">
-      <div class="section-heading"><h2 id="timeline-title">Your day</h2></div>
-      <div class="timeline-summary"><p id="timeline-status"></p><button class="text-button" id="next-step" type="button" aria-haspopup="dialog"></button></div>
-      <p class="timeline-instructions" id="timeline-instructions">Select a card for guidance. The line runs from wake time to bedtime.</p>
+      <h2 id="timeline-title" class="sr-only">Daily timeline</h2>
+      <button class="next-action" id="next-step" type="button" aria-haspopup="dialog">
+        <span class="next-copy"><span class="eyebrow" id="next-label">Up next</span><strong id="next-title"></strong></span>
+        <span class="next-when"><strong id="next-time"></strong><span id="next-countdown"></span></span>
+        <span class="next-arrow" aria-hidden="true">&#8594;</span>
+      </button>
+      <p id="timeline-status" class="sr-only"></p>
       <div class="day-timeline" id="day-timeline">
-        <div class="timeline-bounds"><div><span>Wake up</span><strong id="timeline-wake"></strong></div><div><span>Bedtime</span><strong id="timeline-bed"></strong></div></div>
-        <div class="timeline-track" id="timeline-track" role="progressbar" aria-label="Progress from wake time to bedtime" aria-valuemin="0" aria-valuemax="960" aria-valuenow="0">
-          <div class="timeline-progress" id="timeline-progress"></div>
-          <div id="timeline-dots" aria-hidden="true"></div>
-          <div class="timeline-now" id="timeline-now" aria-hidden="true"><span id="timeline-now-label"></span></div>
+        <div class="timeline-rail" id="timeline-rail">
+          <div class="timeline-bounds"><div><span>Wake</span><strong id="timeline-wake"></strong></div><div><span>Bed</span><strong id="timeline-bed"></strong></div></div>
+          <div class="timeline-track" id="timeline-track" role="progressbar" aria-label="Progress from wake time to bedtime" aria-valuemin="0" aria-valuemax="960" aria-valuenow="0">
+            <div class="timeline-progress" id="timeline-progress"></div>
+            <div id="timeline-dots" aria-hidden="true"></div>
+            <div class="timeline-now" id="timeline-now" aria-hidden="true"><span id="timeline-now-label"></span></div>
+          </div>
+          <svg class="timeline-connectors" id="timeline-connectors" aria-hidden="true"></svg>
+          <div id="timeline-markers" aria-hidden="true"></div>
         </div>
-        <svg class="timeline-connectors" id="timeline-connectors" aria-hidden="true"></svg>
-        <ol class="timeline-cards" id="timeline-cards" aria-label="Daily habits from waking to bedtime" aria-describedby="timeline-instructions"></ol>
+        <ol class="timeline-cards" id="timeline-cards" aria-label="Daily habits in time order"></ol>
       </div>
     </section>
-    <details class="science-note"><summary>Timing assumptions & sources <span class="chevron" aria-hidden="true"></span></summary><div class="disclosure-body"><p>This plan uses your wake time and time in bed. It does not measure your sleep needs. Caffeine cutoffs are estimates; the outdoor break and bedroom preparation have flexible times.</p><p>Each step includes its assumptions and source. If you drink alcohol, finish well before bed and keep it light. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Read the alcohol guidance ↗</a></p></div></details>
+    <details class="science-note"><summary>Timing assumptions & sources <span class="chevron" aria-hidden="true"></span></summary><div class="disclosure-body"><p>Times are a guide, not a measure of your sleep needs. Caffeine cutoffs are estimates. Outdoor breaks and bedroom preparation can move to suit your day.</p><p>Open any step for its timing assumptions and source. If you drink alcohol, finish well before bed and keep it light. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Read the alcohol guidance ↗</a></p></div></details>
   </div>
 
   <footer><a href="https://toneyzhen.github.io/health-optimizer/">Health Optimizer ↗</a><p>General information, not medical advice. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Guidance & sources ↗</a> If poor sleep lasts for months, talk to a clinician.</p></footer>
