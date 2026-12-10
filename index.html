@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#131b23">
-<meta name="description" content="Plan your sleep window, see what to do next, choose calendar reminders, and track your wake times.">
+<meta name="description" content="Plan your sleep times and follow a simple daily timeline from waking to bedtime.">
 <title>Daily plan · Sleep Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,13 +15,12 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="header-inner">
   <a class="brand" href="#plan" aria-label="Sleep planner, daily plan"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M22.5 17.3A10.5 10.5 0 0 1 10.7 5.5 10.5 10.5 0 1 0 22.5 17.3Z" stroke="currentColor" stroke-width="1.5"/></svg><span>Sleep <strong>planner</strong></span></a>
-  <nav class="view-nav" aria-label="Planner views"><a id="plan-link" href="#plan" aria-current="page">Daily plan</a><a id="journal-link" href="#journal">Journal</a></nav>
   <a class="hub-link" href="https://toneyzhen.github.io/health-optimizer/sleep.html">Guidance & sources ↗</a>
 </div></header>
 <main id="main" tabindex="-1">
   <div class="page-heading"><h1 id="page-title">Make room for <em>rest.</em></h1><p id="today-label"></p></div>
-  <noscript><p class="notice">Turn on JavaScript to calculate your plan and use the journal. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Read the sleep guidance.</a></p></noscript>
-  <div id="plan-view">
+  <noscript><p class="notice">Turn on JavaScript to calculate your plan. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Read the sleep guidance.</a></p></noscript>
+  <div id="plan">
     <section class="sleep-card" aria-label="Sleep times">
       <div class="sleep-times" aria-live="polite" aria-atomic="true">
         <div><span class="time-label">Bedtime</span><div class="hero-time" id="bed-time">11:00 <small>PM</small></div><span class="time-date" id="bed-date"></span></div>
@@ -34,9 +33,6 @@
       </details>
       <p class="form-error" id="plan-error" role="status" hidden>Enter a wake time to update your plan.</p>
     </section>
-    <div class="plan-toolbar" aria-label="Plan actions">
-      <button class="button button-light" id="open-reminders" type="button" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 2v4m8-4v4M3 9h14"/></svg>Calendar reminders</button>
-    </div>
     <p id="plan-status" class="plan-status" role="status"></p>
     <section class="timeline-section" id="timeline" aria-labelledby="timeline-title">
       <div class="section-heading"><h2 id="timeline-title">Your day</h2></div>
@@ -54,48 +50,14 @@
       </div>
     </section>
     <details class="science-note"><summary>Timing assumptions & sources <span class="chevron" aria-hidden="true"></span></summary><div class="disclosure-body"><p>This plan uses your wake time and time in bed. It does not measure your sleep needs. Caffeine cutoffs are estimates; the outdoor break and bedroom preparation have flexible times.</p><p>Each step includes its assumptions and source. If you drink alcohol, finish well before bed and keep it light. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Read the alcohol guidance ↗</a></p></div></details>
-    <a class="journal-invite" href="#journal"><span>Log last night</span><span aria-hidden="true">→</span></a>
   </div>
 
-  <div id="journal-view" hidden>
-    <div class="journal-layout" id="journal-layout">
-      <section class="journal-entry" aria-labelledby="entry-title">
-        <div class="section-heading"><h2 id="entry-title">Log a night</h2><span class="secondary" id="entry-state">Actual times</span></div>
-        <p class="entry-intro" id="entry-intro">Record when you went to bed and woke up. Your chart appears after two mornings.</p>
-        <form id="logform">
-          <div class="date-field"><label for="log-date">Morning of</label><input id="log-date" type="date" required aria-describedby="entry-hint"></div>
-          <div><label for="log-bed">Went to bed</label><input id="log-bed" type="time" required></div><div><label for="log-wake">Woke up</label><input id="log-wake" type="time" required></div>
-          <p class="input-hint full-width" id="entry-hint">Use the date you woke up.</p>
-          <div class="log-actions"><button class="button button-light" type="submit" id="save-night">Save night</button><button class="button button-quiet" type="button" id="use-plan">Use planned times</button></div>
-        </form>
-        <p class="log-status" id="log-status" role="status"></p>
-        <p class="storage-note">Saved only in this browser. Clearing browser data erases your journal.</p>
-      </section>
-      <section class="journal-overview" id="journal-overview" aria-labelledby="week-title" hidden>
-        <div class="section-heading"><h2 id="week-title">Wake times</h2><span class="secondary" id="week-range"></span></div>
-        <p class="week-insight" id="week-insight"></p>
-        <figure class="wake-chart" id="chart-figure" hidden><div id="wake-chart"></div><figcaption>Select a dot for exact times. Gaps are unlogged mornings.</figcaption></figure>
-        <p class="chart-readout" id="chart-readout" role="status" hidden></p>
-        <div class="week-metrics" id="week-metrics" hidden></div>
-        <p class="input-hint">Time in bed includes time awake; it does not measure sleep duration or quality.</p>
-      </section>
-    </div>
-    <section class="history-section" id="history-section" aria-labelledby="history-title" hidden><div class="section-heading"><h2 id="history-title">Saved nights</h2><span class="secondary" id="history-count"></span></div><div id="log-list"></div></section>
-    <div class="undo-toast" id="delete-feedback" role="group" aria-label="Deleted night" hidden><span>Night deleted.</span><button class="text-button" id="undo-delete" type="button">Undo</button><button class="toast-close" type="button" id="dismiss-delete" aria-label="Dismiss deletion notice">×</button></div>
-  </div>
   <footer><a href="https://toneyzhen.github.io/health-optimizer/">Health Optimizer ↗</a><p>General information, not medical advice. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Guidance & sources ↗</a> If poor sleep lasts for months, talk to a clinician.</p></footer>
 </main>
 
 <dialog id="step-dialog" aria-labelledby="step-dialog-title">
   <div class="dialog-heading"><h2 id="step-dialog-title"></h2><button class="icon-button" type="button" id="close-step" aria-label="Close step details">×</button></div>
   <div id="step-details"></div>
-</dialog>
-<dialog id="reminder-dialog" aria-labelledby="reminder-dialog-title" aria-describedby="reminder-description">
-  <div class="dialog-heading"><h2 id="reminder-dialog-title">Calendar reminders</h2><button class="icon-button" type="button" id="close-reminders" aria-label="Close reminders">×</button></div>
-  <p id="reminder-description">Choose which schedule steps to export to your calendar.</p><p class="download-meta" id="reminder-start"></p>
-  <fieldset id="reminder-options"><legend class="sr-only">Daily calendar reminders</legend></fieldset><p class="download-summary" id="download-summary" aria-live="polite"></p>
-  <button class="button button-light download-button" id="ics" type="button">Download reminders</button><p class="log-status" id="calendar-status" role="status"></p>
-  <details class="import-help"><summary>Importing or updating reminders</summary><div class="disclosure-body"><p>Import the downloaded .ics file into your calendar to activate alerts. Events repeat daily, use local clock time, and show as free.</p><p>Before importing a changed plan, delete the old repeating series in your calendar. Changing selections here does not update an earlier import. To stop a reminder, delete its series and choose all events.</p></div></details>
 </dialog>
 <script src="plan.js"></script>
 <script src="page.js"></script>

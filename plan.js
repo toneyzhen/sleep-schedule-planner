@@ -7,7 +7,6 @@ const COFFEE_HOURS = 8.8;      // typical coffee, 107 mg per 250 mL: finish 8.8 
 const PREWORKOUT_HOURS = 13.2; // standard pre-workout serving, 217.5 mg: 13.2 h before bed (Gardiner 2023)
 const DIM_HOURS = 3;           // keep light dim from 3 h before bed (Brown 2022)
 const MEAL_HOURS = 3;          // last meal 2-3 h before bed (Katz 2022, Chung 2020); the earlier end, like the other cutoffs
-const MIN_SLEEP_HOURS = 7;     // adults need 7+ h of actual sleep (Watson 2015)
 const BED_OPTIONS = [7, 7.5, 8, 8.5, 9]; // hours in bed
 const READY_MIN = 30;          // not research: "get the bedroom ready" comes this long before bed
 // With at most 9 h in bed, every cutoff lands after waking (13.2 + 9 < 24), so no "before you wake" case.
@@ -31,8 +30,7 @@ function plan(wake, hoursInBed) {
   };
 }
 
-// The day's steps in order, starting at waking. The page and the calendar file both use this list.
-// `key` is part of each reminder's calendar UID: never rename one.
+// The day's steps in order, starting at waking.
 function schedule(p) {
   return [
     { key: 'daylight', time: p.wake, prefix: '', anchor: 'regularity', title: 'Wake up & find daylight', phase: 'start', kind: 'Anchor',
@@ -60,39 +58,6 @@ function schedule(p) {
       basis: 'Calculated from your chosen wake time and time in bed. Time in bed is not the same as time asleep.',
       text: `${p.hours} hours set aside before your wake time. Allow time to fall asleep; this is a planned window, not a measure of actual sleep.` },
   ].sort((a, b) => wrap(a.time - p.wake) - wrap(b.time - p.wake));
-}
-
-// Sleep log: one night per morning date ('YYYY-MM-DD'), bed and wake in minutes after midnight.
-const isMinute = m => Number.isInteger(m) && m >= 0 && m < DAY;
-// Stored data can be stale or edited by hand: keep only well-formed nights.
-const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
-  && !Number.isNaN(new Date(value + 'T12:00:00Z').getTime())
-  && new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) === value;
-function cleanLog(raw) {
-  if (!Array.isArray(raw)) return [];
-  const valid = raw.filter(n => n && isDate(n.date) && isMinute(n.bed) && isMinute(n.wake));
-  const byDate = new Map(valid.map(n => [n.date, { date: n.date, bed: n.bed, wake: n.wake }]));
-  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-}
-// A second entry for the same morning replaces the first. Oldest first.
-const addNight = (log, night) =>
-  [...log.filter(n => n.date !== night.date), night].sort((a, b) => a.date.localeCompare(b.date));
-
-// How steady the last 7 logged wake times were, measured against the planned wake time.
-function logStats(log, targetWake) {
-  const nights = log.slice(-7);
-  if (!nights.length) return null;
-  const offsets = nights.map(n => wrap(n.wake - targetWake + DAY / 2) - DAY / 2); // -720..719, so 23:50 vs 0:10 is 20 min
-  const inBed = nights.map(n => wrap(n.wake - n.bed));
-  const lo = Math.min(...offsets), hi = Math.max(...offsets);
-  return {
-    nights,
-    earliest: wrap(targetWake + lo),
-    latest: wrap(targetWake + hi),
-    spread: hi - lo,
-    avgInBed: Math.round(inBed.reduce((a, b) => a + b, 0) / nights.length),
-    short: inBed.filter(m => m < MIN_SLEEP_HOURS * 60).length, // under 7 h in bed means under 7 h of sleep
-  };
 }
 
 // Simultaneous steps share a time marker; every habit always remains in the plan.
@@ -146,45 +111,4 @@ function layoutTimeline(steps, width, requestedWidth = 168, gap = 12) {
   return { lanes: lanes.length, cards: cards.sort((a, b) => a.index - b.index).map(c => ({ ...c, lane: lanes.indexOf(c.lane) })) };
 }
 
-const wakeOffset = (wake, target) => wrap(wake - target + DAY / 2) - DAY / 2;
-
-// Seven actual calendar mornings. Missing entries stay empty instead of joining
-// unrelated nights together. Local calendar arithmetic avoids DST date shifts.
-function weekNights(log, endDate) {
-  const byDate = new Map(cleanLog(log).map(n => [n.date, n]));
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(endDate + 'T12:00:00');
-    d.setDate(d.getDate() - 6 + i);
-    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    return { date, night: byDate.get(date) || null };
-  });
-}
-
-const pad = n => String(n).padStart(2, '0');
-const hhmm = m => pad(Math.floor(m / 60)) + pad(m % 60);
-
-// iCalendar text: one daily repeating event per step, starting on `startDate` (a Date).
-// Times are "floating" (no time zone), so they follow the device's local time.
-// Stable UIDs and increasing SEQUENCE support clients that update imports. Others
-// duplicate them, so the UI explains removing old series before importing again.
-function toICS(p, startDate, now = new Date(), selectedKeys = schedule(p).map(s => s.key)) {
-  const day = startDate.getFullYear() + pad(startDate.getMonth() + 1) + pad(startDate.getDate());
-  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const seq = Math.floor((now - Date.UTC(2026, 0, 1)) / 60000); // minutes since 2026: grows, fits the 32-bit limit
-  const esc = s => s.replace(/[\\;,]/g, c => '\\' + c);
-  // shortcut: folds by characters, correct only for ASCII text; count bytes if non-ASCII text is added.
-  const fold = line => line.match(/.{1,74}/g).join('\r\n ');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Health Optimizer//Sleep Schedule Planner//EN', 'CALSCALE:GREGORIAN'];
-  for (const s of schedule(p).filter(s => selectedKeys.includes(s.key))) {
-    lines.push('BEGIN:VEVENT', `UID:sleep-schedule-${s.key}@health-optimizer`, `DTSTAMP:${stamp}`, `SEQUENCE:${seq}`,
-      `DTSTART:${day}T${hhmm(s.time)}00`, 'DURATION:PT15M', 'RRULE:FREQ=DAILY',
-      'TRANSP:TRANSPARENT', // show as free, so reminders never block meetings
-      `SUMMARY:${esc(s.title)}`, `DESCRIPTION:${esc(s.text)}`,
-      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(s.title)}`, 'TRIGGER:PT0M', 'END:VALARM',
-      'END:VEVENT');
-  }
-  lines.push('END:VCALENDAR');
-  return lines.map(fold).join('\r\n') + '\r\n'; // the iCalendar format requires CRLF line endings
-}
-
-if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimeline, wakeOffset, weekNights, cleanLog, addNight, logStats, toICS, BED_OPTIONS };
+if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimeline, BED_OPTIONS };

@@ -1,6 +1,6 @@
 # Sleep Schedule Planner
 
-Plan a daily sleep window, see the next action, choose calendar reminders, and keep a local sleep journal. Part of [Health Optimizer](https://toneyzhen.github.io/health-optimizer/).
+Plan a daily sleep window and follow the next action on a simple timeline. Part of [Health Optimizer](https://toneyzhen.github.io/health-optimizer/).
 
 **Use it:** open `index.html` in a browser. No install, build, server, or account is needed.
 
@@ -8,7 +8,7 @@ Plan a daily sleep window, see the next action, choose calendar reminders, and k
 
 The sleep window shows bedtime, wake time, and their dates. Choose a wake time and 7–9 hours in bed. Valid plans are saved automatically. On a return visit, the sleep-time controls start collapsed under **Edit sleep times**.
 
-All eight habits are always displayed: waking and daylight, high-dose caffeine, an outdoor break, coffee, the last meal, dimming the lights, bedroom preparation, and bedtime. There is no customization or hidden-habit setting. Previous habit-visibility preferences are ignored; saved sleep times, reminder choices, and journal entries remain available.
+All eight habits are always displayed: waking and daylight, high-dose caffeine, an outdoor break, coffee, the last meal, dimming the lights, bedroom preparation, and bedtime. There is no customization or hidden-habit setting. Previous habit-visibility preferences are ignored.
 
 ## Wake-to-bed timeline
 
@@ -18,25 +18,9 @@ Every habit has a compact card connected to its true time on the line. Cards use
 
 After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. Midnight-crossing and daytime rest schedules are supported.
 
-Keyboard users can Tab through the cards or use Left, Right, Home, and End. Enter opens guidance; Escape closes it and restores focus. Card positions stay unchanged as the clock advances.
+Keyboard users can Tab through the cards or use Left, Right, Home, and End. Enter opens guidance; Escape closes it and restores focus. Click outside the popup or use its close button to dismiss it, too. Card positions stay unchanged as the clock advances.
 
-## Calendar reminders
-
-Calendar reminders remain selectable independently of the visible habits. All eight actions are available in the reminder preview. The default export contains two reminders: dimming the lights and bedtime. Only selected actions enter the `.ics` file. Events repeat daily from tomorrow, follow local clock time, show as free, and contain an alert at the event time.
-
-Import the file into a calendar to activate alerts. Calendar clients handle re-imports differently: **remove old repeating series before importing a changed schedule**, including reminders you have deselected here. Stable event IDs and increasing sequence numbers are retained for clients that support updating imports.
-
-## Sleep journal
-
-Open **Journal** in the persistent navigation or use `#journal`.
-
-The empty journal contains the entry form without blank charts or zero statistics. Actual bedtime and wake time start blank. **Use planned times** fills them only after an explicit action; saving remains a separate confirmation.
-
-One recorded morning shows a factual summary. Two or more mornings in the past seven calendar days reveal the wake-time chart and summary statistics. Missing mornings stay as gaps. Tap or click a dot for its date, exact wake time, and signed difference from the current target. Keyboard users can focus the chart and use Left, Right, Home, or End to inspect points. SVG text renders at its intended size instead of shrinking a desktop chart onto phones.
-
-There is one entry per morning date. Edit or select a saved date to load it; saving replaces that morning's entry. Delete offers a visible undo. Restoring a different deleted entry preserves an unfinished draft. Older entries remain in history.
-
-Plans, calendar choices, and journal entries stay in this browser's local storage. Existing `sleep-plan`, `sleep-preferences`, and `sleep-log` data are preserved. Clearing browser data erases them. Calculation works when storage is blocked; journal changes then last only for the open page, with a visible message.
+Your sleep times stay in this browser's local storage. Calculation also works when storage is blocked.
 
 ## Timing and sources
 
@@ -56,10 +40,10 @@ The values live in `plan.js`; update them there if the cited guidance changes.
 
 ## Files and checks
 
-- `index.html`: document structure, plan, journal, and dialogs.
+- `index.html`: document structure, daily plan, and guidance popup.
 - `style.css`: responsive layout, readable typography, focus states, and reduced-motion support.
-- `page.js`: rendering, navigation, preferences, chart inspection, local storage, and downloads.
-- `plan.js`: calculations, simultaneous steps, next-up state, fixed timeline bounds, collision-free card layout, wake differences, calendar-week data, and calendar export.
+- `page.js`: timeline rendering, guidance interactions, and saved sleep times.
+- `plan.js`: calculations, simultaneous steps, next-up state, fixed timeline bounds, collision-free card layout.
 - `test.js`: run `node test.js`. Also run `node --check page.js`.
 
 General information, not medical advice.
