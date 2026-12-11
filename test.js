@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('assert');
-const { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers } = require('./plan.js');
+const { plan, planFromBedtime, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers } = require('./plan.js');
 const t = (h, m = 0) => h * 60 + m;
 
 // Typical day: wake 7:00, 8 h in bed
@@ -27,6 +27,11 @@ assert.strictEqual(p.coffee, t(21, 10));     // 6:00 - 8.8 h = 21:12 -> 21:10
 
 // Half-hour option
 assert.strictEqual(plan(t(7), 7.5).bed, t(23, 30));
+
+// Planning from bedtime gives the same schedule as entering the resulting wake time.
+assert.deepStrictEqual(planFromBedtime(t(22, 30), 8), plan(t(6, 30), 8));
+assert.deepStrictEqual(planFromBedtime(t(2, 30), 7), plan(t(9, 30), 7));
+assert.deepStrictEqual(planFromBedtime(t(16, 30), 7.5), plan(t(0), 7.5));
 
 // Steps run in order of the day from waking, even when bedtime is after midnight
 const order = ['daylight', 'preworkout', 'midday', 'coffee', 'meal', 'dim', 'bedroom', 'bed'];

@@ -54,7 +54,11 @@ summary::-webkit-details-marker { display: none; }
 details[open] > summary .chevron { transform: rotate(225deg); margin-top: 3px; }
 .plan-controls { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; padding-top: 4px; }
 label { display: block; font-size: 13px; color: var(--body); margin-bottom: 6px; }
-input, select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #7a8b9a88; border-radius: 7px; padding: 8px 10px; background: #121e29aa; color: var(--ink); font-size: 16px; }
+input[type=time], select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #7a8b9a88; border-radius: 7px; padding: 8px 10px; background: #121e29aa; color: var(--ink); font-size: 16px; }
+.plan-anchor { grid-column: 1/-1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; min-width: 0; margin: 0; padding: 3px; border: 1px solid #7a8b9a88; border-radius: 8px; background: #121e29aa; }
+.plan-anchor label { display: grid; place-items: center; min-height: 34px; margin: 0; padding: 3px 6px; border-radius: 4px; text-align: center; cursor: pointer; }
+.plan-anchor input:checked + label { background: #33474c; color: var(--ink); font-weight: 600; }
+.plan-anchor input:focus-visible + label { outline: 2px solid var(--dusk); outline-offset: 1px; }
 .input-hint { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 10px; }
 .form-error { grid-column: 1/-1; color: #ffcaaf; font-size: 14px; }
 .timeline-section { margin-top: 20px; }
@@ -93,7 +97,7 @@ input, select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #
 .timeline-card { width: 100%; height: 100%; min-height: 82px; display: flex; gap: 9px; align-items: flex-start; text-align: left; padding: 11px 10px; border: 1px solid #53637366; border-radius: 8px; background: #1b283455; transition: background .18s ease, border-color .18s ease; }
 .card-number { flex-shrink: 0; display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border: 1px solid #70829266; border-radius: 50%; color: var(--phase); font-size: 11px; font-variant-numeric: tabular-nums; }
 .card-copy { min-width: 0; }
-.card-time { display: block; color: var(--phase); font-size: 12px; white-space: nowrap; }
+.card-time { display: flex; flex-wrap: wrap; column-gap: 5px; color: var(--phase); font-size: 12px; white-space: nowrap; }
 .card-title { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; font-weight: 500; color: var(--ink); }
 .card-arrow { margin-left: auto; color: var(--muted); font-size: 13px; opacity: 0; }
 .timeline-card:hover, .timeline-item.is-focused .timeline-card { border-color: var(--phase); background: #263640; }

@@ -28,10 +28,18 @@
         <div><span class="time-label">Wake up</span><div class="hero-time" id="wake-time">7:00 <small>AM</small></div><span class="time-date" id="wake-date"></span></div>
       </div>
       <details class="sleep-settings" id="sleep-settings" open><summary><span id="settings-label">Set your sleep times</span><span class="chevron" aria-hidden="true"></span></summary>
-        <form id="form" class="plan-controls"><div><label for="wake">Wake up at</label><input id="wake" type="time" value="07:00" required></div><div><label for="inbed">Time in bed</label><select id="inbed"></select></div></form>
+        <form id="form" class="plan-controls">
+          <fieldset class="plan-anchor">
+            <legend class="sr-only">Plan from</legend>
+            <input class="sr-only" type="radio" name="anchor" id="anchor-wake" value="wake" checked><label for="anchor-wake">Wake time</label>
+            <input class="sr-only" type="radio" name="anchor" id="anchor-bed" value="bed"><label for="anchor-bed">Bedtime</label>
+          </fieldset>
+          <div><label id="plan-time-label" for="plan-time">Wake up at</label><input id="plan-time" type="time" value="07:00" required></div>
+          <div><label for="inbed">Time in bed</label><select id="inbed"></select></div>
+        </form>
         <p class="input-hint">Time in bed includes falling asleep. Adults generally need 7+ hours of actual sleep.</p>
       </details>
-      <p class="form-error" id="plan-error" role="status" hidden>Enter a wake time to update your plan.</p>
+      <p class="form-error" id="plan-error" role="status" hidden>Enter a time to update your plan.</p>
     </section>
     <p id="plan-status" class="sr-only" role="status"></p>
     <section class="timeline-section" id="timeline" aria-labelledby="timeline-title">

@@ -3,6 +3,7 @@ const RESEARCH = 'https://toneyzhen.github.io/health-optimizer/sleep.html#';
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const nextDaySuffix = (time, start) => time < start ? ' · next day' : '';
 const dur = m => [Math.floor(m / 60) && `${Math.floor(m / 60)} h`, (m % 60 || m < 60) && `${m % 60} min`].filter(Boolean).join(' ');
 const pad = n => String(n).padStart(2, '0');
 const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -18,16 +19,28 @@ function writeJSON(key, value) {
 }
 
 for (const h of BED_OPTIONS) $('inbed').add(new Option(`${h} hours`, h, false, h === 8));
+const form = $('form'), timeInput = $('plan-time');
 const savedPlan = readJSON('sleep-plan', {});
-const hasSavedPlan = savedPlan && typeof savedPlan.wake === 'string'
-  && /^([01]\d|2[0-3]):[0-5]\d$/.test(savedPlan.wake) && BED_OPTIONS.includes(Number(savedPlan.inbed));
-if (hasSavedPlan) { $('wake').value = savedPlan.wake; $('inbed').value = savedPlan.inbed; }
+const savedTime = savedPlan.time ?? savedPlan.wake;
+const hasSavedPlan = typeof savedTime === 'string'
+  && /^([01]\d|2[0-3]):[0-5]\d$/.test(savedTime) && BED_OPTIONS.includes(Number(savedPlan.inbed));
+let anchor = hasSavedPlan && savedPlan.anchor === 'bed' ? 'bed' : 'wake';
+if (hasSavedPlan) {
+  timeInput.value = savedTime;
+  $('inbed').value = savedPlan.inbed;
+}
+form.elements.anchor.value = anchor;
+updateTimeLabel();
 $('sleep-settings').open = !hasSavedPlan;
 $('settings-label').textContent = hasSavedPlan ? 'Edit times' : 'Set times';
 
+function updateTimeLabel() {
+  $('plan-time-label').textContent = anchor === 'bed' ? 'Go to bed at' : 'Wake up at';
+}
 function current() {
-  const wake = minutesOf($('wake')), hours = Number($('inbed').value);
-  return Number.isFinite(wake) && BED_OPTIONS.includes(hours) ? plan(wake, hours) : null;
+  const time = minutesOf(timeInput), hours = Number($('inbed').value);
+  if (!Number.isFinite(time) || !BED_OPTIONS.includes(hours)) return null;
+  return anchor === 'bed' ? planFromBedtime(time, hours) : plan(time, hours);
 }
 function timeHTML(m) {
   const parts = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' })
@@ -83,10 +96,10 @@ function renderTimeline(p) {
   const model = dayTimeline(p, clockNow());
   timelineSteps = model.steps;
   $('timeline-wake').textContent = fmt(p.wake);
-  $('timeline-bed').textContent = fmt(p.bed);
+  $('timeline-bed').textContent = fmt(p.bed) + nextDaySuffix(p.bed, p.wake);
   $('timeline-cards').innerHTML = timelineSteps.map((s, index) => `<li class="timeline-item" id="moment-${s.key}" data-key="${s.key}" data-phase="${s.phase}">
-    <button class="timeline-card" type="button" data-step="${s.key}" aria-haspopup="dialog" aria-label="${esc(s.title)}, ${s.prefix}${esc(fmt(s.time))}. View guidance">
-      <span class="card-number" aria-hidden="true">${index + 1}</span><span class="card-copy"><span class="card-time">${s.kind === 'Flexible' ? '~ ' : s.prefix}${esc(fmt(s.time))}</span>
+    <button class="timeline-card" type="button" data-step="${s.key}" aria-haspopup="dialog" aria-label="${esc(s.title)}, ${s.prefix}${esc(fmt(s.time))}${nextDaySuffix(s.time, p.wake)}. View guidance">
+      <span class="card-number" aria-hidden="true">${index + 1}</span><span class="card-copy"><span class="card-time"><span>${s.kind === 'Flexible' ? '~ ' : s.prefix}${esc(fmt(s.time))}</span>${s.time < p.wake ? '<span>next day</span>' : ''}</span>
       <strong class="card-title">${CARD_TITLES[s.key]}</strong></span><span class="card-arrow" aria-hidden="true">&#8594;</span>
     </button></li>`).join('');
   $('timeline-dots').innerHTML = groupSchedule(p).map(g => `<span class="timeline-dot" data-dot-time="${g.time}" style="left:${wrap(g.time - p.wake) / model.duration * 100}%"></span>`).join('');
@@ -101,12 +114,13 @@ function highlightStep(key) {
   for (const dot of $('timeline-dots').children) dot.classList.toggle('is-focused', !!group && Number(dot.dataset.dotTime) === group.time);
   for (const row of $('timeline-cards').children) row.classList.toggle('is-focused', row.dataset.key === key);
 }
-function openStep(keys) {
+function openStep(keys, start) {
   const p = current(); if (!p) return;
   const selected = schedule(p).filter(s => keys.includes(s.key)); if (!selected.length) return;
+  const from = start ?? p.wake;
   $('step-dialog-title').textContent = selected.length === 1 ? selected[0].title : `At ${fmt(selected[0].time)} · ${selected.length} steps`;
   $('step-details').innerHTML = selected.map(s => `<section class="step-detail">${selected.length > 1 ? `<h3>${esc(s.title)}</h3>` : ''}
-    <p class="step-meta">${s.prefix}${esc(fmt(s.time))} · ${s.kind === 'Flexible' ? 'Flexible time' : s.kind === 'Estimate' ? 'Estimated cutoff' : s.kind === 'Anchor' ? 'Your schedule' : 'Evening guidance'}</p>
+    <p class="step-meta">${s.prefix}${esc(fmt(s.time))}${nextDaySuffix(s.time, from)} · ${s.kind === 'Flexible' ? 'Flexible time' : s.kind === 'Estimate' ? 'Estimated cutoff' : s.kind === 'Anchor' ? 'Your schedule' : 'Evening guidance'}</p>
     <p class="step-instruction">${esc(s.text)}</p><details class="timing-note"><summary>About this timing<span class="chevron" aria-hidden="true"></span></summary><p class="basis">${esc(s.basis)}</p></details>
     <a class="source-link" href="${RESEARCH}${s.anchor}" target="_blank" rel="noopener">Guidance & source ↗<span class="sr-only"> (opens in a new tab)</span></a></section>`).join('');
   $('step-dialog').showModal();
@@ -149,7 +163,8 @@ $('timeline-cards').addEventListener('keydown', e => {
   cards[next].focus();
 });
 $('next-step').addEventListener('click', () => {
-  const p = current(); if (p) openStep(dayState(p, clockNow()).next.steps.map(s => s.key));
+  const p = current(), now = clockNow();
+  if (p) openStep(dayState(p, now).next.steps.map(s => s.key), now);
 });
 
 function updateNow(p) {
@@ -167,7 +182,7 @@ function updateNow(p) {
   $('next-label').textContent = state.resting ? 'Planned rest / Next wake' : state.until ? 'Up next' : 'Now';
   $('next-title').textContent = state.next.steps.length > 1
     ? 'Finish your meal & dim the lights' : CARD_TITLES[state.next.steps[0].key];
-  $('next-time').textContent = fmt(state.next.time);
+  $('next-time').textContent = fmt(state.next.time) + nextDaySuffix(state.next.time, now);
   $('next-countdown').textContent = state.until ? `in ${dur(state.until)}` : 'Right now';
   const nextDescription = `${$('next-label').textContent}. ${$('next-title').textContent}, ${$('next-time').textContent}, ${$('next-countdown').textContent}.`;
   $('next-step').setAttribute('aria-label', `${nextDescription} View guidance`);
@@ -192,7 +207,7 @@ function render() {
   $('plan-error').hidden = !!p;
   $('timeline').hidden = !p;
   if (p) {
-    writeJSON('sleep-plan', { wake: $('wake').value, inbed: $('inbed').value });
+    writeJSON('sleep-plan', { anchor, time: timeInput.value, inbed: $('inbed').value });
     $('bed-time').innerHTML = timeHTML(p.bed); $('wake-time').innerHTML = timeHTML(p.wake);
     renderTimeline(p);
   } else {
@@ -204,15 +219,23 @@ function render() {
 }
 function changePlan() {
   render(); const p = current();
-  $('plan-status').textContent = p ? `Plan updated. Your timeline runs from ${fmt(p.wake)} to ${fmt(p.bed)}.` : '';
+  $('plan-status').textContent = p ? `Plan updated. Your timeline runs from ${fmt(p.wake)} to ${fmt(p.bed)}${nextDaySuffix(p.bed, p.wake)}.` : '';
 }
-$('form').addEventListener('submit', e => e.preventDefault());
-$('wake').addEventListener('input', changePlan);
+form.addEventListener('submit', e => e.preventDefault());
+form.addEventListener('change', e => {
+  if (e.target.name !== 'anchor') return;
+  const previousPlan = current();
+  anchor = form.elements.anchor.value;
+  if (previousPlan) timeInput.valueAsNumber = previousPlan[anchor] * 60000;
+  updateTimeLabel();
+  changePlan();
+});
+timeInput.addEventListener('input', changePlan);
 $('inbed').addEventListener('change', changePlan);
 
 function navigate() {
   const hash = location.hash;
-  if (hash === '#form') { $('sleep-settings').open = true; $('wake').focus(); }
+  if (hash === '#form') { $('sleep-settings').open = true; timeInput.focus(); }
   else if (hash.startsWith('#moment-')) {
     const row = document.getElementById(hash.slice(1));
     if (row) { row.scrollIntoView({ block: 'center' }); row.querySelector('button').focus({ preventScroll: true }); openStep([row.dataset.key]); }

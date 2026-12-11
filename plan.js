@@ -30,11 +30,15 @@ function plan(wake, hoursInBed) {
   };
 }
 
+function planFromBedtime(bed, hoursInBed) {
+  return plan(wrap(bed + hoursInBed * 60), hoursInBed);
+}
+
 // The day's steps in order, starting at waking.
 function schedule(p) {
   return [
     { key: 'daylight', time: p.wake, prefix: '', anchor: 'regularity', title: 'Wake up & find daylight', phase: 'start', kind: 'Anchor',
-      basis: 'Your chosen wake time is the anchor for this daily plan.',
+      basis: 'Your planned wake time starts the daily timeline.',
       text: 'Keep a steady wake time, weekends included. Get outside in daylight soon after waking, when daylight is available.' },
     { key: 'preworkout', time: p.preworkout, prefix: 'by ', anchor: 'caffeine', title: 'Stop high-dose caffeine', phase: 'start', kind: 'Estimate',
       basis: 'An average cutoff of 13.2 hours before bed, rounded earlier to 5 minutes. Individual responses vary.',
@@ -55,7 +59,7 @@ function schedule(p) {
       basis: 'Placed 30 minutes before bed as a practical reminder. This exact timing is a product choice.',
       text: 'Keep it from getting hot, with bedding that keeps you comfortably warm. Make it dark and quiet too.' },
     { key: 'bed', time: p.bed, prefix: '', anchor: 'duration', title: 'Head to bed', phase: 'evening', kind: 'Anchor',
-      basis: 'Calculated from your chosen wake time and time in bed. Time in bed is not the same as time asleep.',
+      basis: 'Your bedtime and wake time are spaced by your chosen time in bed.',
       text: `${p.hours} hours set aside before your wake time. Allow time to fall asleep; this is a planned window, not a measure of actual sleep.` },
   ].sort((a, b) => wrap(a.time - p.wake) - wrap(b.time - p.wake));
 }
@@ -112,4 +116,4 @@ function layoutTimelineMarkers(markers, width, gap = 6) {
   return placed;
 }
 
-if (typeof module !== 'undefined') module.exports = { plan, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers, BED_OPTIONS };
+if (typeof module !== 'undefined') module.exports = { plan, planFromBedtime, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers, BED_OPTIONS };

@@ -6,7 +6,7 @@ Plan a daily sleep window and follow the next action on a simple timeline. Part 
 
 ## Daily plan
 
-The compact sleep summary shows bedtime, wake time, and relative dates such as Tonight and Tomorrow. Choose a wake time and 7–9 hours in bed. Valid plans are saved automatically. On a return visit, the sleep-time controls start collapsed under **Edit times**.
+The compact sleep summary shows bedtime, wake time, and relative dates such as Tonight and Tomorrow. Choose either wake time or bedtime and 7–9 hours in bed. The planner calculates the other time. Valid plans are saved automatically. On a return visit, the sleep-time controls start collapsed under **Edit times**.
 
 All eight habits are always displayed: waking and daylight, high-dose caffeine, an outdoor break, coffee, the last meal, dimming the lights, bedroom preparation, and bedtime. There is no customization or hidden-habit setting. Previous habit-visibility preferences are ignored.
 
@@ -16,7 +16,7 @@ The horizontal axis always starts at the planned wake time and ends at bedtime. 
 
 Every habit has a numbered card in a chronological grid inside the timeline: four columns on desktop and two on phones. Matching numbered markers connect those cards to proportional times on the line. Short leaders keep nearby labels readable without shifting their actual times. Meal and dim-light cards remain separate and share the 5+6 marker. Select any card for its guidance, expandable timing explanation, and source. The next action, time, and countdown appear prominently above the line; its cards and marker are highlighted together. Past actions stay visible with quieter styling.
 
-After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. Midnight-crossing and daytime rest schedules are supported.
+After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. When the waking day crosses midnight, times after midnight are marked **next day** on the timeline.
 
 Keyboard users can Tab through the cards or use Left, Right, Up, Down, Home, and End. Enter opens guidance; Escape closes it and restores focus. Click outside the popup or use its close button to dismiss it, too. Card positions stay unchanged as the clock advances.
 
