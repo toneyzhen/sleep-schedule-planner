@@ -78,7 +78,6 @@ input, select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #
 .timeline-track { position: absolute; left: 0; right: 0; top: 66px; height: 6px; border-radius: 6px; background: linear-gradient(90deg,#dfc49b55,#8eaf9b55 45%,#a09ab955); }
 .timeline-progress { height: 100%; background: linear-gradient(90deg,var(--day),var(--sage) 55%,var(--night)); border-radius: inherit; }
 .timeline-now { position: absolute; top: -5px; width: 2px; height: 16px; background: var(--ink); transform: translateX(-1px); z-index: 2; }
-.timeline-now::after { content: ''; position: absolute; width: 8px; height: 8px; background: var(--ink); border: 2px solid var(--paper); border-radius: 50%; left: -3px; top: 4px; }
 #timeline-now-label { position: absolute; top: -22px; color: var(--ink); font-size: 12px; white-space: nowrap; }
 .timeline-dot { position: absolute; top: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--paper); border: 1px solid var(--muted); transform: translateX(-50%); }
 .timeline-dot.is-next, .timeline-dot.is-focused { outline: 2px solid var(--sage); outline-offset: 3px; background: var(--sage); border-color: var(--paper); }
