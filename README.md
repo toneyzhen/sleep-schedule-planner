@@ -14,7 +14,7 @@ All eight habits are always displayed: waking and daylight, high-dose caffeine, 
 
 The horizontal axis always starts at the planned wake time and ends at bedtime. With a 7 AM wake time and 11 PM bedtime, those bounds stay fixed throughout the day. The elapsed fill and current-time marker move along that axis; the scale never follows the current time.
 
-Every habit has a card in a chronological grid inside the timeline: four columns on desktop and two on phones. The bar emphasizes Now and Next. Hover or focus a card to show its time at the matching tick. Meal and dim-light cards remain separate and share a tick. Select any card for its guidance, expandable timing explanation, and source. The next action includes its timing and countdown, with separate instructions for steps that share a time. Past actions stay visible with quieter styling.
+Every habit has a card in a chronological grid inside the timeline: four columns on desktop and two on phones. The bar emphasizes Now and Next. Hover or focus a card to show its time at the matching tick when it fits beside Next. Meal and dim-light cards remain separate and share a tick. Select any card for its guidance, expandable timing explanation, and source. The next action shows the time and countdown, with separate instructions under one clock time when steps coincide. Past actions stay visible with quieter styling.
 
 After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. On an overnight timeline, both ends and the hours after midnight have weekday labels.
 
@@ -39,6 +39,8 @@ The [Health Optimizer Sleep page](https://toneyzhen.github.io/health-optimizer/s
 The values live in `plan.js`; update them there if the cited guidance changes.
 
 ## Files and checks
+
+Run `node version-assets.js` after changing the CSS or browser scripts. The script updates their versioned URLs in `index.html`. CI checks that the URLs match the assets.
 
 - `index.html`: document structure, daily plan, and guidance popup.
 - `style.css`: responsive layout, readable typography, focus states, and reduced-motion support.

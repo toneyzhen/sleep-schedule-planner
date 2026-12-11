@@ -7,3 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: node test.js
       - run: node --check page.js
+      - run: node version-assets.js --check

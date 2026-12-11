@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=a83d41ba7d28">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -44,7 +44,7 @@
     <section class="timeline-section" id="timeline" aria-labelledby="timeline-title">
       <h2 id="timeline-title" class="sr-only">Daily timeline</h2>
       <button class="next-action" id="next-step" type="button" aria-haspopup="dialog">
-        <span class="next-copy"><span class="eyebrow" id="next-label">Up next</span><span class="next-steps" id="next-steps"></span></span>
+        <span class="next-copy"><span class="next-heading"><span class="eyebrow" id="next-label">Up next</span> <strong class="next-time" id="next-shared-time" hidden></strong></span><span class="next-steps" id="next-steps"></span></span>
         <span class="next-side"><span id="next-countdown"></span><span class="next-details" aria-hidden="true">Details &#8594;</span></span>
       </button>
       <div class="day-timeline" id="day-timeline">
@@ -55,6 +55,7 @@
             <div id="timeline-ticks" aria-hidden="true"></div>
             <div class="timeline-now" id="timeline-now" aria-hidden="true"><span id="timeline-now-label"></span></div>
             <span id="timeline-step-label" aria-hidden="true" hidden></span>
+            <span id="timeline-inspected-label" aria-hidden="true" hidden></span>
           </div>
         </div>
         <p class="card-hint" id="card-hint">Select a habit for details.</p>
@@ -71,7 +72,7 @@
   <div class="dialog-heading"><h2 id="step-dialog-title"></h2><button class="icon-button" type="button" id="close-step" aria-label="Close step details">×</button></div>
   <div id="step-details"></div>
 </dialog>
-<script src="plan.js"></script>
-<script src="page.js"></script>
+<script src="plan.js?v=a83d41ba7d28"></script>
+<script src="page.js?v=a83d41ba7d28"></script>
 </body>
 </html>

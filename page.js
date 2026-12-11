@@ -79,6 +79,10 @@ function stepTime(step, p, following, nextWake = false, prefix = step.prefix) {
   return prefix + fmt(step.time) + dateLabel;
 }
 
+function sharedTimeCue(step) {
+  return step.prefix ? `${step.prefix}then` : 'then';
+}
+
 function centerOnTrack(label, position) {
   const width = $('timeline-track').clientWidth;
   return Math.max(0, Math.min(width - label.offsetWidth, position - label.offsetWidth / 2));
@@ -87,16 +91,28 @@ function updateMarkerLabels() {
   const now = $('timeline-now').offsetLeft;
   const nowLabel = $('timeline-now-label');
   nowLabel.style.left = `${centerOnTrack(nowLabel, now) - now + 1}px`;
-  const focused = $('timeline-ticks').querySelector('.is-focused');
-  const marker = focused || $('timeline-ticks').querySelector('.is-next');
-  const label = $('timeline-step-label');
+  const ticks = $('timeline-ticks');
+  const next = ticks.querySelector('.is-next'), focused = ticks.querySelector('.is-focused');
+  const nextLabel = $('timeline-step-label'), inspectedLabel = $('timeline-inspected-label');
+  const nextLeft = placeMarkerLabel(nextLabel, next, 'Next ');
+  const inspectedLeft = placeMarkerLabel(inspectedLabel, focused === next ? null : focused);
+  if (next && !inspectedLabel.hidden
+    && inspectedLeft < nextLeft + nextLabel.offsetWidth + 8
+    && nextLeft < inspectedLeft + inspectedLabel.offsetWidth + 8) {
+    inspectedLabel.hidden = true;
+  }
+}
+
+function placeMarkerLabel(label, marker, prefix = '') {
   label.hidden = !marker;
-  if (!marker) return;
-  const date = marker.dataset.day ? ` ${marker.dataset.day}` : '';
-  const text = `${focused ? '' : 'Next '}${fmt(Number(marker.dataset.time))}${date}`;
+  if (!marker) return 0;
+  const day = marker.dataset.day;
+  const time = fmt(Number(marker.dataset.time));
+  const text = prefix + time + (day ? ` ${day}` : '');
   if (label.textContent !== text) label.textContent = text;
-  label.classList.toggle('is-focused', !!focused);
-  label.style.left = `${centerOnTrack(label, marker.offsetLeft)}px`;
+  const left = centerOnTrack(label, marker.offsetLeft);
+  label.style.left = `${left}px`;
+  return left;
 }
 function renderTimeline(p) {
   const model = dayTimeline(p, clockMinutes(new Date()));
@@ -118,11 +134,19 @@ function openStep(keys, nextWake = false) {
   const p = activePlan;
   const selected = schedule(p).filter(s => keys.includes(s.key)); if (!selected.length) return;
   const { following } = cycleDates(p, new Date());
-  $('step-dialog-title').textContent = selected.length === 1 ? selected[0].title : `At ${fmt(selected[0].time)} · ${selected.length} steps`;
-  $('step-details').innerHTML = selected.map(s => `<section class="step-detail">${selected.length > 1 ? `<h3>${esc(s.title)}</h3>` : ''}
+  const grouped = selected.length > 1;
+  $('step-dialog-title').textContent = grouped ? `At ${stepTime(selected[0], p, following, nextWake, '')}` : selected[0].title;
+  const details = selected.map(s => `<section class="step-detail">${grouped ? `<h3>${esc(s.title)}</h3>` : ''}
+    ${grouped ? '' : `
     <p class="step-meta">${esc(stepTime(s, p, following, nextWake))} · ${s.kind === 'Flexible' ? 'Flexible time' : s.kind === 'Estimate' ? 'Estimated cutoff' : s.kind === 'Anchor' ? 'Your schedule' : 'Evening guidance'}</p>
-    <p class="step-instruction">${esc(s.text)}</p><details class="timing-note"><summary>About this timing<span class="chevron" aria-hidden="true"></span></summary><p class="basis">${esc(s.basis)}</p></details>
+    `}
+    <p class="step-instruction">${esc(s.text)}</p>
+    ${grouped ? `<p class="basis">${esc(s.basis)}</p>` : `<details class="timing-note"><summary>About this timing<span class="chevron" aria-hidden="true"></span></summary><p class="basis">${esc(s.basis)}</p></details>`}
     <a class="source-link" href="${RESEARCH}${s.anchor}" target="_blank" rel="noopener">Guidance & source ↗<span class="sr-only"> (opens in a new tab)</span></a></section>`).join('');
+  $('step-details').innerHTML = grouped
+    ? `<ul class="step-summary">${selected.map(s => `<li>${esc(s.title)} ${esc(sharedTimeCue(s))}</li>`).join('')}</ul>
+       <details class="timing-note group-guidance"><summary>Timing & sources<span class="chevron" aria-hidden="true"></span></summary>${details}</details>`
+    : details;
   $('step-dialog').showModal();
 }
 const stepDialog = $('step-dialog');
@@ -183,19 +207,23 @@ function updateNow(p) {
   const nowLabel = state.resting ? `Rest window · ${fmt(now)}` : `Now ${fmt(now)}`;
   $('timeline-now-label').textContent = nowLabel;
 
+  const grouped = state.next.steps.length > 1;
+  const sharedTime = grouped ? stepTime(state.next.steps[0], p, days.following, false, '') : '';
   const nextLabel = state.resting ? 'Next wake' : state.until ? 'Up next' : 'Now';
   const countdown = state.until ? `in ${dur(state.until)}` : '';
   $('next-label').textContent = nextLabel;
+  $('next-shared-time').hidden = !grouped;
+  $('next-shared-time').textContent = sharedTime;
   $('next-countdown').textContent = countdown;
   const nextActions = state.next.steps.map(step => {
     const estimate = step.kind === 'Estimate';
     const time = stepTime(step, p, days.following, state.resting, estimate ? '' : step.prefix);
-    return { title: CARD_TITLES[step.key] ?? step.title, time: estimate ? `${time} · estimate` : time };
+    return { title: CARD_TITLES[step.key] ?? step.title, time: grouped ? sharedTimeCue(step) : estimate ? `${time} · estimate` : time };
   });
   $('next-steps').innerHTML = nextActions.map(action =>
     `<span class="next-step-line"><strong>${esc(action.title)}</strong> <span class="next-time">${esc(action.time)}</span></span>`
   ).join('');
-  const nextDescription = [nextLabel, ...nextActions.map(action => `${action.title} ${action.time}`), countdown]
+  const nextDescription = [nextLabel, sharedTime, ...nextActions.map(action => `${action.title} ${action.time}`), countdown]
     .filter(Boolean).join('. ') + '.';
   $('next-step').setAttribute('aria-label', `${nextDescription} View guidance`);
   progress.setAttribute('aria-valuemax', duration);
