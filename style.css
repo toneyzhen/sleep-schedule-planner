@@ -68,7 +68,7 @@ input[type=time], select { width: 100%; min-width: 0; min-height: 44px; border: 
 .next-details { color: var(--sage); font-size: 13px; white-space: nowrap; }
 .next-action:hover .next-details { text-decoration: underline; }
 .day-timeline { margin-top: 14px; }
-.timeline-rail { position: relative; height: 71px; }
+.timeline-rail { position: relative; height: 94px; }
 .timeline-bounds { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .timeline-bounds > div { display: flex; gap: 7px; align-items: baseline; }
 .timeline-bounds > div:last-child { text-align: right; }
@@ -78,9 +78,12 @@ input[type=time], select { width: 100%; min-width: 0; min-height: 44px; border: 
 .timeline-progress { height: 100%; background: linear-gradient(90deg,var(--day),var(--sage) 55%,var(--night)); clip-path: inset(0 calc(100% - var(--elapsed, 0%)) 0 0 round 5px); }
 .timeline-now { position: absolute; left: var(--elapsed, 0%); top: -5px; width: 2px; height: 12px; background: var(--ink); transform: translateX(-1px); }
 #timeline-now-label { position: absolute; top: -21px; width: max-content; color: var(--ink); font-size: 12px; white-space: nowrap; }
-.timeline-tick { position: absolute; top: calc(100% + 3px); width: 3px; height: 8px; background: var(--muted); transform: translateX(-50%); }
+.timeline-tick { position: absolute; top: calc(100% + 3px); width: 2px; height: 5px; background: #6b7a87; transform: translateX(-50%); }
 .timeline-tick.is-next { height: 11px; width: 4px; background: var(--sage); }
 .timeline-tick.is-focused { z-index: 1; top: 100%; width: 7px; height: 16px; border-radius: 2px; background: var(--dusk); box-shadow: 0 0 0 3px #e3af8e33; }
+.card-hint { color: var(--muted); font-size: 12px; }
+#timeline-step-label { position: absolute; top: calc(100% + 20px); width: max-content; font-size: 12px; font-weight: 600; color: var(--sage); pointer-events: none; }
+#timeline-step-label.is-focused { color: var(--dusk); }
 .timeline-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .timeline-item { min-width: 0; --phase: var(--day); scroll-margin-top: 24px; }
 .timeline-item[data-phase=day] { --phase: var(--sage); }

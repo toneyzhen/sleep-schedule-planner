@@ -70,27 +70,40 @@ function renderDates(p, date, days) {
   }
 }
 const CARD_TITLES = {
-  daylight: 'Wake & find daylight', preworkout: 'Stop high-dose caffeine', midday: 'Step outside',
-  coffee: 'Finish coffee', meal: 'Finish your meal', dim: 'Dim the lights', bedroom: 'Prepare your bedroom', bed: 'Head to bed',
+  daylight: 'Wake & find daylight', midday: 'Step outside',
+  meal: 'Finish your meal', dim: 'Dim the lights', bedroom: 'Prepare your bedroom', bed: 'Head to bed',
 };
 
-function stepTime(step, p, following, nextWake = false) {
+function stepTime(step, p, following, nextWake = false, prefix = step.prefix) {
   const dateLabel = nextWake || step.time < p.wake ? ` ${weekday(following)}` : '';
-  return step.prefix + fmt(step.time) + dateLabel;
+  return prefix + fmt(step.time) + dateLabel;
 }
 
-function positionNowLabel() {
-  const track = $('timeline-track'), label = $('timeline-now-label');
-  const position = $('timeline-now').offsetLeft;
-  const left = Math.max(0, Math.min(track.clientWidth - label.offsetWidth, position - label.offsetWidth / 2));
-  label.style.left = `${left - position + 1}px`;
+function centerOnTrack(label, position) {
+  const width = $('timeline-track').clientWidth;
+  return Math.max(0, Math.min(width - label.offsetWidth, position - label.offsetWidth / 2));
+}
+function updateMarkerLabels() {
+  const now = $('timeline-now').offsetLeft;
+  const nowLabel = $('timeline-now-label');
+  nowLabel.style.left = `${centerOnTrack(nowLabel, now) - now + 1}px`;
+  const focused = $('timeline-ticks').querySelector('.is-focused');
+  const marker = focused || $('timeline-ticks').querySelector('.is-next');
+  const label = $('timeline-step-label');
+  label.hidden = !marker;
+  if (!marker) return;
+  const date = marker.dataset.day ? ` ${marker.dataset.day}` : '';
+  const text = `${focused ? '' : 'Next '}${fmt(Number(marker.dataset.time))}${date}`;
+  if (label.textContent !== text) label.textContent = text;
+  label.classList.toggle('is-focused', !!focused);
+  label.style.left = `${centerOnTrack(label, marker.offsetLeft)}px`;
 }
 function renderTimeline(p) {
   const model = dayTimeline(p, clockMinutes(new Date()));
   $('timeline-cards').innerHTML = model.steps.map(s => `<li class="timeline-item" id="moment-${s.key}" data-key="${s.key}" data-time="${s.time}" data-phase="${s.phase}">
     <button class="timeline-card" type="button" data-step="${s.key}" aria-haspopup="dialog">
-      <span class="card-copy"><span class="card-time"><span>${s.prefix}${esc(fmt(s.time))}</span>${s.time < p.wake ? ' <span class="card-day"></span>' : ''}</span>
-      <strong class="card-title">${CARD_TITLES[s.key]}</strong></span>
+      <span class="card-copy"><span class="card-time"><span>${s.kind === 'Estimate' ? '' : s.prefix}${esc(fmt(s.time))}</span>${s.time < p.wake ? ' <span class="card-day"></span>' : ''}</span>
+      <strong class="card-title">${esc(CARD_TITLES[s.key] ?? s.title)}</strong></span>
     </button></li>`).join('');
   $('timeline-ticks').innerHTML = groupSchedule(p).map(g => `<span class="timeline-tick" data-time="${g.time}" style="left:${wrap(g.time - p.wake) / model.duration * 100}%"></span>`).join('');
   updateNow(p);
@@ -99,6 +112,7 @@ function highlightStep(key) {
   const focusedTime = key ? $('moment-' + key)?.dataset.time : null;
   for (const tick of $('timeline-ticks').children) tick.classList.toggle('is-focused', tick.dataset.time === focusedTime);
   for (const row of $('timeline-cards').children) row.classList.toggle('is-focused', row.dataset.key === key);
+  updateMarkerLabels();
 }
 function openStep(keys, nextWake = false) {
   const p = activePlan;
@@ -161,22 +175,22 @@ function updateNow(p) {
   const crossesMidnight = p.bed < p.wake;
   const showDays = crossesMidnight || now < p.wake;
   const bedDay = crossesMidnight ? days.following : days.start;
-  $('timeline-wake').textContent = fmt(p.wake) + (showDays ? ` ${weekday(days.start)}` : '');
+  $('timeline-wake').textContent = `${fmt(p.wake)} ${weekday(days.start)}`;
   $('timeline-bed').textContent = fmt(p.bed) + (showDays ? ` ${weekday(bedDay)}` : '');
   renderDates(p, date, days);
   const progress = $('timeline-track');
   progress.style.setProperty('--elapsed', `${elapsed / duration * 100}%`);
   const nowLabel = state.resting ? `Rest window · ${fmt(now)}` : `Now ${fmt(now)}`;
   $('timeline-now-label').textContent = nowLabel;
-  positionNowLabel();
 
   const nextLabel = state.resting ? 'Next wake' : state.until ? 'Up next' : 'Now';
   const countdown = state.until ? `in ${dur(state.until)}` : '';
   $('next-label').textContent = nextLabel;
   $('next-countdown').textContent = countdown;
   const nextActions = state.next.steps.map(step => {
-    const time = stepTime(step, p, days.following, state.resting);
-    return { title: CARD_TITLES[step.key], time: step.kind === 'Estimate' ? `${time} · estimate` : time };
+    const estimate = step.kind === 'Estimate';
+    const time = stepTime(step, p, days.following, state.resting, estimate ? '' : step.prefix);
+    return { title: CARD_TITLES[step.key] ?? step.title, time: estimate ? `${time} · estimate` : time };
   });
   $('next-steps').innerHTML = nextActions.map(action =>
     `<span class="next-step-line"><strong>${esc(action.title)}</strong> <span class="next-time">${esc(action.time)}</span></span>`
@@ -200,8 +214,11 @@ function updateNow(p) {
     if (day && day.textContent !== nextDay) day.textContent = nextDay;
   }
   for (const tick of $('timeline-ticks').children) {
-    tick.classList.toggle('is-next', !state.resting && Number(tick.dataset.time) === state.next.time);
+    const time = Number(tick.dataset.time);
+    tick.classList.toggle('is-next', !state.resting && time === state.next.time);
+    tick.dataset.day = time < p.wake ? nextDay : '';
   }
+  updateMarkerLabels();
 }
 function renderPlan(p) {
   activePlan = p;
@@ -246,9 +263,10 @@ addEventListener('hashchange', navigate);
 function tick() {
   updateNow(activePlan);
 }
-const timelineResize = new ResizeObserver(positionNowLabel);
+const timelineResize = new ResizeObserver(updateMarkerLabels);
 timelineResize.observe($('timeline-track'));
 timelineResize.observe($('timeline-now-label'));
+timelineResize.observe($('timeline-step-label'));
 setInterval(tick, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 renderPlan(current());

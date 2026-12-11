@@ -24,7 +24,7 @@
       <div class="sleep-times" aria-live="polite" aria-atomic="true">
         <div><span class="time-label">Bedtime</span><div class="hero-time" id="bed-time">11:00 <small>PM</small></div><span class="time-date" id="bed-date"></span></div>
         <span class="window-arrow" aria-hidden="true">→</span>
-        <div><span class="time-label">Wake up</span><div class="hero-time" id="wake-time">7:00 <small>AM</small></div><span class="time-date" id="wake-date"></span></div>
+        <div><span class="time-label">Next wake</span><div class="hero-time" id="wake-time">7:00 <small>AM</small></div><span class="time-date" id="wake-date"></span></div>
       </div>
       <button class="edit-times" id="edit-times" type="button" aria-expanded="false" aria-controls="sleep-settings">Edit sleep times<span class="chevron" aria-hidden="true"></span></button>
       <div class="sleep-settings" id="sleep-settings" hidden>
@@ -54,9 +54,11 @@
             <div class="timeline-progress" id="timeline-progress"></div>
             <div id="timeline-ticks" aria-hidden="true"></div>
             <div class="timeline-now" id="timeline-now" aria-hidden="true"><span id="timeline-now-label"></span></div>
+            <span id="timeline-step-label" aria-hidden="true" hidden></span>
           </div>
         </div>
-        <ol class="timeline-cards" id="timeline-cards" aria-label="Daily habits in time order"></ol>
+        <p class="card-hint" id="card-hint">Select a habit for details.</p>
+        <ol class="timeline-cards" id="timeline-cards" aria-label="Daily habits in time order" aria-describedby="card-hint"></ol>
       </div>
     </section>
     <details class="science-note"><summary>Timing assumptions & sources <span class="chevron" aria-hidden="true"></span></summary><div class="disclosure-body"><p>Times are a guide, not a measure of your sleep needs. Caffeine cutoffs are estimates. Outdoor breaks and bedroom preparation can move to suit your day.</p><p>Open any step for its timing assumptions and source. If you drink alcohol, finish well before bed and keep it light. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html#alcohol">Read the alcohol guidance ↗</a></p></div></details>
