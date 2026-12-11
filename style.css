@@ -78,9 +78,9 @@ input[type=time], select { width: 100%; min-width: 0; min-height: 44px; border: 
 .timeline-progress { height: 100%; background: linear-gradient(90deg,var(--day),var(--sage) 55%,var(--night)); clip-path: inset(0 calc(100% - var(--elapsed, 0%)) 0 0 round 5px); }
 .timeline-now { position: absolute; left: var(--elapsed, 0%); top: -5px; width: 2px; height: 12px; background: var(--ink); transform: translateX(-1px); }
 #timeline-now-label { position: absolute; top: -21px; width: max-content; color: var(--ink); font-size: 12px; white-space: nowrap; }
-.timeline-tick { position: absolute; top: calc(100% + 3px); width: 2px; height: 7px; background: #8798a6; transform: translateX(-1px); }
-.timeline-tick.is-next { height: 11px; width: 4px; background: var(--sage); transform: translateX(-2px); }
-.timeline-tick.is-focused { background: var(--ink); }
+.timeline-tick { position: absolute; top: calc(100% + 3px); width: 3px; height: 8px; background: var(--muted); transform: translateX(-50%); }
+.timeline-tick.is-next { height: 11px; width: 4px; background: var(--sage); }
+.timeline-tick.is-focused { z-index: 1; top: 100%; width: 7px; height: 16px; border-radius: 2px; background: var(--dusk); box-shadow: 0 0 0 3px #e3af8e33; }
 .timeline-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .timeline-item { min-width: 0; --phase: var(--day); scroll-margin-top: 24px; }
 .timeline-item[data-phase=day] { --phase: var(--sage); }
