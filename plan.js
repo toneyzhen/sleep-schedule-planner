@@ -96,24 +96,4 @@ function dayTimeline(p, now) {
   };
 }
 
-// Keep marker labels in time order, with short leaders to their exact axis anchors.
-// Two passes separate nearby labels without moving the proportional time markers.
-function layoutTimelineMarkers(markers, width, gap = 6) {
-  if (!markers.length || width <= 0) return [];
-  const spacing = Math.min(gap, width / (markers.length * 4));
-  const sizes = markers.map(m => m.label.length > 1 ? 34 : 24);
-  const scale = Math.min(1, (width - spacing * (markers.length - 1)) / sizes.reduce((a, b) => a + b, 0));
-  const placed = markers.map((marker, i) => {
-    const size = sizes[i] * scale, anchor = marker.at * width;
-    return { ...marker, anchor, width: size, left: Math.max(0, Math.min(width - size, anchor - size / 2)) };
-  });
-  for (let i = placed.length - 2; i >= 0; i--) {
-    placed[i].left = Math.min(placed[i].left, placed[i + 1].left - spacing - placed[i].width);
-  }
-  for (let i = 0; i < placed.length; i++) {
-    placed[i].left = Math.max(placed[i].left, i ? placed[i - 1].left + placed[i - 1].width + spacing : 0);
-  }
-  return placed;
-}
-
-if (typeof module !== 'undefined') module.exports = { plan, planFromBedtime, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers, BED_OPTIONS };
+if (typeof module !== 'undefined') module.exports = { plan, planFromBedtime, schedule, groupSchedule, dayState, dayTimeline, BED_OPTIONS };

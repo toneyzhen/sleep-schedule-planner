@@ -14,11 +14,10 @@
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="header-inner">
-  <a class="brand" href="#plan" aria-label="Sleep planner, daily plan"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M22.5 17.3A10.5 10.5 0 0 1 10.7 5.5 10.5 10.5 0 1 0 22.5 17.3Z" stroke="currentColor" stroke-width="1.5"/></svg><span>Sleep <strong>planner</strong></span></a>
-  <a class="hub-link" href="https://toneyzhen.github.io/health-optimizer/sleep.html">Guidance & sources ↗</a>
+  <h1 class="brand">Sleep planner</h1>
+  <p id="today-label"></p>
 </div></header>
 <main id="main" tabindex="-1">
-  <div class="page-heading"><h1 id="page-title">Make room for <em>rest.</em></h1><p id="today-label"></p></div>
   <noscript><p class="notice">Turn on JavaScript to calculate your plan. <a href="https://toneyzhen.github.io/health-optimizer/sleep.html">Read the sleep guidance.</a></p></noscript>
   <div id="plan">
     <section class="sleep-card" aria-label="Sleep times">
@@ -27,39 +26,35 @@
         <span class="window-arrow" aria-hidden="true">→</span>
         <div><span class="time-label">Wake up</span><div class="hero-time" id="wake-time">7:00 <small>AM</small></div><span class="time-date" id="wake-date"></span></div>
       </div>
-      <details class="sleep-settings" id="sleep-settings" open><summary><span id="settings-label">Set your sleep times</span><span class="chevron" aria-hidden="true"></span></summary>
+      <button class="edit-times" id="edit-times" type="button" aria-expanded="false" aria-controls="sleep-settings">Edit sleep times<span class="chevron" aria-hidden="true"></span></button>
+      <div class="sleep-settings" id="sleep-settings" hidden>
         <form id="form" class="plan-controls">
           <fieldset class="plan-anchor">
             <legend class="sr-only">Plan from</legend>
             <input class="sr-only" type="radio" name="anchor" id="anchor-wake" value="wake" checked><label for="anchor-wake">Wake time</label>
             <input class="sr-only" type="radio" name="anchor" id="anchor-bed" value="bed"><label for="anchor-bed">Bedtime</label>
           </fieldset>
-          <div><label id="plan-time-label" for="plan-time">Wake up at</label><input id="plan-time" type="time" value="07:00" required></div>
+          <div><label id="plan-time-label" for="plan-time">Wake up at</label><input id="plan-time" type="time" value="07:00" required><p class="form-error" id="plan-error" role="status" hidden>Enter a time to update the schedule.</p></div>
           <div><label for="inbed">Time in bed</label><select id="inbed"></select></div>
         </form>
         <p class="input-hint">Time in bed includes falling asleep. Adults generally need 7+ hours of actual sleep.</p>
-      </details>
-      <p class="form-error" id="plan-error" role="status" hidden>Enter a time to update your plan.</p>
+      </div>
     </section>
     <p id="plan-status" class="sr-only" role="status"></p>
     <section class="timeline-section" id="timeline" aria-labelledby="timeline-title">
       <h2 id="timeline-title" class="sr-only">Daily timeline</h2>
       <button class="next-action" id="next-step" type="button" aria-haspopup="dialog">
-        <span class="next-copy"><span class="eyebrow" id="next-label">Up next</span><strong id="next-title"></strong></span>
-        <span class="next-when"><strong id="next-time"></strong><span id="next-countdown"></span></span>
-        <span class="next-arrow" aria-hidden="true">&#8594;</span>
+        <span class="next-copy"><span class="eyebrow" id="next-label">Up next</span><span class="next-steps" id="next-steps"></span></span>
+        <span class="next-side"><span id="next-countdown"></span><span class="next-details" aria-hidden="true">Details &#8594;</span></span>
       </button>
-      <p id="timeline-status" class="sr-only"></p>
       <div class="day-timeline" id="day-timeline">
         <div class="timeline-rail" id="timeline-rail">
           <div class="timeline-bounds"><div><span>Wake</span><strong id="timeline-wake"></strong></div><div><span>Bed</span><strong id="timeline-bed"></strong></div></div>
           <div class="timeline-track" id="timeline-track" role="progressbar" aria-label="Progress from wake time to bedtime" aria-valuemin="0" aria-valuemax="960" aria-valuenow="0">
             <div class="timeline-progress" id="timeline-progress"></div>
-            <div id="timeline-dots" aria-hidden="true"></div>
+            <div id="timeline-ticks" aria-hidden="true"></div>
             <div class="timeline-now" id="timeline-now" aria-hidden="true"><span id="timeline-now-label"></span></div>
           </div>
-          <svg class="timeline-connectors" id="timeline-connectors" aria-hidden="true"></svg>
-          <div id="timeline-markers" aria-hidden="true"></div>
         </div>
         <ol class="timeline-cards" id="timeline-cards" aria-label="Daily habits in time order"></ol>
       </div>

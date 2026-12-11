@@ -1,6 +1,6 @@
 // Run: node test.js
 const assert = require('assert');
-const { plan, planFromBedtime, schedule, groupSchedule, dayState, dayTimeline, layoutTimelineMarkers } = require('./plan.js');
+const { plan, planFromBedtime, schedule, groupSchedule, dayState, dayTimeline } = require('./plan.js');
 const t = (h, m = 0) => h * 60 + m;
 
 // Typical day: wake 7:00, 8 h in bed
@@ -83,29 +83,4 @@ assert.strictEqual(dayTimeline(p, t(6, 59)).progress, 1);
 assert.strictEqual(dayTimeline(p, t(7)).resting, false);
 assert.strictEqual(dayTimeline(latePlan, t(1)).progress, 930 / 1020);
 assert.strictEqual(dayTimeline(plan(t(14), 8), t(4)).progress, 840 / 960);
-// Numbered labels stay chronological, readable, and inside the fixed axis even
-// when exact event times cluster or two actions share a marker.
-for (const width of [160, 240, 273, 343, 720, 992, 1440]) {
-  for (const wake of [0, t(7), t(14, 30)]) for (const hours of [7, 7.5, 8, 8.5, 9]) {
-    const model = dayTimeline(plan(wake, hours), 0);
-    const markers = groupSchedule(plan(wake, hours)).map(g => ({
-      id: g.id, at: model.steps.find(s => s.key === g.id).at,
-      label: g.steps.map(s => model.steps.findIndex(step => step.key === s.key) + 1).join('+'),
-    }));
-    const layout = layoutTimelineMarkers(markers, width);
-    assert.strictEqual(layout.length, 7);
-    assert.deepStrictEqual(layout.map(m => m.id), markers.map(m => m.id));
-    layout.forEach((marker, i) => {
-      assert.ok(marker.left >= -0.001 && marker.left + marker.width <= width + 0.001);
-      assert.strictEqual(marker.anchor, markers[i].at * width);
-      if (i) assert.ok(layout[i - 1].left + layout[i - 1].width < marker.left, 'marker labels overlap');
-    });
-    assert.strictEqual(layout[0].anchor, 0);
-    assert.strictEqual(layout.at(-1).anchor, width);
-    assert.strictEqual(layout.find(m => m.id === 'meal').label, '5+6');
-  }
-}
-assert.deepStrictEqual(layoutTimelineMarkers([], 343), []);
-assert.deepStrictEqual(layoutTimelineMarkers([{ at: 0, label: '1' }], 0), []);
-
 console.log('all tests passed');

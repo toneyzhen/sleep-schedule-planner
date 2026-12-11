@@ -6,7 +6,7 @@ Plan a daily sleep window and follow the next action on a simple timeline. Part 
 
 ## Daily plan
 
-The compact sleep summary shows bedtime, wake time, and relative dates such as Tonight and Tomorrow. Choose either wake time or bedtime and 7–9 hours in bed. The planner calculates the other time. Valid plans are saved automatically. On a return visit, the sleep-time controls start collapsed under **Edit times**.
+The sleep summary shows bedtime, wake time, and their weekdays. Open **Edit sleep times** to choose either wake time or bedtime and 7–9 hours in bed. The planner calculates the other time and saves valid changes automatically. The last valid schedule stays visible while you enter a time.
 
 All eight habits are always displayed: waking and daylight, high-dose caffeine, an outdoor break, coffee, the last meal, dimming the lights, bedroom preparation, and bedtime. There is no customization or hidden-habit setting. Previous habit-visibility preferences are ignored.
 
@@ -14,9 +14,9 @@ All eight habits are always displayed: waking and daylight, high-dose caffeine, 
 
 The horizontal axis always starts at the planned wake time and ends at bedtime. With a 7 AM wake time and 11 PM bedtime, those bounds stay fixed throughout the day. The elapsed fill and current-time marker move along that axis; the scale never follows the current time.
 
-Every habit has a numbered card in a chronological grid inside the timeline: four columns on desktop and two on phones. Matching numbered markers connect those cards to proportional times on the line. Short leaders keep nearby labels readable without shifting their actual times. Meal and dim-light cards remain separate and share the 5+6 marker. Select any card for its guidance, expandable timing explanation, and source. The next action, time, and countdown appear prominently above the line; its cards and marker are highlighted together. Past actions stay visible with quieter styling.
+Every habit has a card in a chronological grid inside the timeline: four columns on desktop and two on phones. Small ticks mark the scheduled times on the line, with a stronger tick for the next action. Meal and dim-light cards remain separate and share a tick. Select any card for its guidance, expandable timing explanation, and source. The next action includes its timing and countdown, with separate instructions for steps that share a time. Past actions stay visible with quieter styling.
 
-After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. When the waking day crosses midnight, times after midnight are marked **next day** on the timeline.
+After bedtime, the fill stays at the end and the interface identifies the planned rest window and the next wake time. At waking it starts a new day on the same wake-to-bed scale. On an overnight timeline, both ends and the hours after midnight have weekday labels.
 
 Keyboard users can Tab through the cards or use Left, Right, Up, Down, Home, and End. Enter opens guidance; Escape closes it and restores focus. Click outside the popup or use its close button to dismiss it, too. Card positions stay unchanged as the clock advances.
 
@@ -34,7 +34,7 @@ The [Health Optimizer Sleep page](https://toneyzhen.github.io/health-optimizer/s
 | Last meal | 3 h before bed, the earlier end of 2–3 h | Katz 2022 (ACG reflux guideline), Chung 2020 (student survey) |
 | Dim the lights | 3 h before bed | Brown 2022 (expert consensus) |
 
-**Product choices:** the outdoor break sits halfway between waking and dimming the lights; bedroom preparation sits 30 minutes before bed. Their exact placement is flexible and labeled in the interface. The wake-to-bed line represents proportional time; numbered cards read in time order across each row and then down.
+**Product choices:** the outdoor break sits halfway between waking and dimming the lights; bedroom preparation sits 30 minutes before bed. Their exact placement is flexible and labeled in the interface. The wake-to-bed line represents proportional time; cards read in time order across each row and then down.
 
 The values live in `plan.js`; update them there if the cited guidance changes.
 
@@ -43,7 +43,7 @@ The values live in `plan.js`; update them there if the cited guidance changes.
 - `index.html`: document structure, daily plan, and guidance popup.
 - `style.css`: responsive layout, readable typography, focus states, and reduced-motion support.
 - `page.js`: timeline rendering, guidance interactions, and saved sleep times.
-- `plan.js`: calculations, simultaneous steps, next-up state, fixed timeline bounds, collision-free marker labels.
+- `plan.js`: calculations, simultaneous steps, next-up state, and fixed timeline bounds.
 - `test.js`: run `node test.js`. Also run `node --check page.js`.
 
 General information, not medical advice.
