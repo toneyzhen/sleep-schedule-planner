@@ -295,7 +295,7 @@ const timelineResize = new ResizeObserver(updateMarkerLabels);
 timelineResize.observe($('timeline-track'));
 timelineResize.observe($('timeline-now-label'));
 timelineResize.observe($('timeline-step-label'));
-setInterval(tick, 60000);
+setTimeout(() => { tick(); setInterval(tick, 60000); }, 60000 - Date.now() % 60000); // refresh on the minute
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 renderPlan(current());
 navigate();
